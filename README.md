@@ -46,6 +46,8 @@ docker/build-image.sh --php=8.2 --wp=6.7.2 --push
 
 This script builds a multi-stage Docker image supporting amd64 and arm64 architectures. The image is tagged with the PHP and WordPress versions used to build it.
 
+The image also holds a snapshot of the provisioned store (WordPress installed, WooCommerce, the theme and the store settings), built for the `WP_PLUGINS` (so `WC_VERSION`), `WP_THEME`, `WP_LOCALE` and admin user in `.env`. First boot restores it instead of downloading from wordpress.org, and installs everything as before when those values differ, for instance on another WooCommerce version.
+
 The store identity and the demo store assets (`docker/demo-store/` — the product images and the PDF the downloadable products are sold as) are baked into this image (`compose.yml` bind-mounts the repo's own `docker/wp-entrypoint.sh`, `docker/setup-tests.sh` and `docker/run-tests.sh` over the image's copies, so those three are always current). `scripts/setup` reuses a tag that already exists locally without pulling or rebuilding it, so after changing any of them you have to rebuild the image yourself — a teardown and a fresh setup will not do it:
 
 ```bash
@@ -54,7 +56,7 @@ docker/build-image.sh
 scripts/setup
 ```
 
-A push to `main` that changes `docker/` or `.env.sample` publishes the image from CI. To republish a tag by hand: `gh workflow run build-docker-image.yml --ref main -f wp=<wp> -f php=<php>`.
+A push to `main` that changes `docker/` or `.env.sample` publishes the image from CI. To republish a tag by hand: `gh workflow run build-docker-image.yml --ref main -f wp=<wp> -f php=<php> [-f wc=<wc>]`.
 
 ### Building the Composer image
 
