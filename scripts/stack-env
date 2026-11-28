@@ -48,9 +48,14 @@ port_in_use() {
     (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
 }
 
-# The env files as the user wrote them, without the block this script owns.
+# A variable's last value in the env files as the user wrote them, without the block this script owns.
+here_value() {
+    cat_envs "$BASE_ENV" "$ENV_FILE" | sed "/^$MARK_BEGIN/,/^$MARK_END/d" \
+        | sed -nE "s/^$1=(.+)/\1/p" | tail -n 1 | sed -E "s/^([\"'])(.*)\1\$/\2/"
+}
+
 here_sets() {
-    cat_envs "$BASE_ENV" "$ENV_FILE" | sed "/^$MARK_BEGIN/,/^$MARK_END/d" | grep -qE "^$1=.+"
+    [ -n "$(here_value "$1")" ]
 }
 
 # One line break after each file: a last line without one must not run into the next file.
@@ -134,7 +139,7 @@ assign_slot() {
 }
 
 write_block() {
-    local slot="$1" base=$((8100 + 10 * $1)) name="$DEFAULT_NAME-wt$1" block names name_var line tmp
+    local slot="$1" base=$((8100 + 10 * $1)) name="$DEFAULT_NAME-wt$1" block names name_var line tmp pb_dir main_pb_dir
     local pb_zip="woocommerce-product-bundles-$PB_VERSION.zip"
     block="$MARK_BEGIN (slot $slot; rewritten by scripts/stack-env)
 STACK_NAME=$name
@@ -146,9 +151,19 @@ WP_URL=http://localhost:$base"
     fi
 
     # The Product Bundles zip is untracked, so a new worktree has none: use the main checkout's.
-    if ! here_sets PB_ZIP_PATH && [ ! -f "$FREE_DIR/docker/plugins/$pb_zip" ] \
-        && [ -f "$MAIN_FREE/docker/plugins/$pb_zip" ]; then
-        block+=$'\n'"PB_ZIP_PATH=$MAIN_FREE/docker/plugins"
+    # The block comes last in .env, so its absolute path wins over a relative one set above it.
+    pb_dir="$(here_value PB_ZIP_PATH)"
+    if [ -z "$pb_dir" ]; then
+        pb_dir="$FREE_DIR/docker/plugins"
+    elif [ "${pb_dir#/}" = "$pb_dir" ]; then
+        pb_dir="$BASE_REAL/${pb_dir#./}"
+    fi
+    case "$pb_dir" in
+        "$BASE_REAL"/*) main_pb_dir="$MAIN_DIR/${pb_dir#"$BASE_REAL"/}" ;;
+        *) main_pb_dir="" ;;
+    esac
+    if [ -n "$main_pb_dir" ] && [ ! -f "$pb_dir/$pb_zip" ] && [ -f "$main_pb_dir/$pb_zip" ]; then
+        block+=$'\n'"PB_ZIP_PATH=$(cd "$main_pb_dir" && pwd -P)"
     fi
 
     # Tokens and keys live only in the main checkout's untracked env files.
