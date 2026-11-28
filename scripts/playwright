@@ -4,4 +4,5 @@ cd "$BASEDIR" || exit 1
 
 load_env
 
-npx playwright test $@
+# Free's own binary, so it also runs from a project that holds free as a submodule.
+exec "$(dirname "$SCRIPTS")/node_modules/.bin/playwright" test "$@"
