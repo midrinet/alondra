@@ -35,7 +35,7 @@ Guidance for AI coding agents working in this repository.
 - `dev/helper/` — `alondra-helper`, the dev/test plugin (webhooks, demo seeder `demo-store/seed.php`, Bruno requests); `dev/demo-theme/` — the storefront child theme.
 - `lib/freemius-wordpress-sdk/` — the Freemius SDK while Packagist lacks that version, installed into `vendor/` through a path repository; left out of the ZIP and the gates (see `release`).
 - `docker/` — image, entrypoint, test scripts, demo images and download; `docker/plugins/` takes the untracked Product Bundles zip.
-- `scripts/` — developer wrappers. `bin/` stays free: `setup-tests.sh` scaffolds WP-CLI test files at the repo root.
+- `scripts/` — developer wrappers. `setup-tests.sh` scaffolds WP-CLI's test files in a temporary directory and writes only the gitignored `tests/bootstrap.php` into the checkout, owned by the checkout's owner.
 - `.wordpress-org/` — listing assets (and the banner's editable `banner-source.svg`), published by `scripts/publish_assets_to_wordpress.sh`.
 
 ## Development Environment

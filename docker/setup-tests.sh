@@ -4,21 +4,24 @@ VERSION='latest'
 if [ -n "$1" ]; then
     VERSION=$1
 fi
-rm -rf \
-/var/www/html/wp-content/plugins/alondra/.circleci \
-/var/www/html/wp-content/plugins/alondra/bin \
-/var/www/html/wp-content/plugins/alondra/tests/bootstrap.php
+PLUGIN=/var/www/html/wp-content/plugins/alondra
+# This runs as root on a bind mount of the host checkout: anything it writes there must belong to
+# the checkout's owner, or the host cannot change or delete it without sudo.
+OWNER="$(stat -c %u:%g "$PLUGIN")"
+SCAFFOLD="$(mktemp -d)"
 
-mv /var/www/html/wp-content/plugins/alondra/phpunit.xml.dist /var/www/html/wp-content/plugins/alondra/phpunit.xml.dist.backup
-mv /var/www/html/wp-content/plugins/alondra/.phpcs.xml.dist /var/www/html/wp-content/plugins/alondra/.phpcs.xml.dist.backup
+# Earlier versions scaffolded into the plugin itself and left these behind, owned by root.
+rm -rf "${PLUGIN:?}/.circleci" "${PLUGIN:?}/bin" "${PLUGIN:?}/tests/test-sample.php"
 
-echo "s" | wp scaffold plugin-tests alondra --allow-root
+wp scaffold plugin-tests alondra --dir="$SCAFFOLD" --force --allow-root
 
-mv -f /var/www/html/wp-content/plugins/alondra/phpunit.xml.dist.backup /var/www/html/wp-content/plugins/alondra/phpunit.xml.dist
-mv -f /var/www/html/wp-content/plugins/alondra/.phpcs.xml.dist.backup /var/www/html/wp-content/plugins/alondra/.phpcs.xml.dist
 # Add WooCommerce, and rerun the SDK's start.php: PHPUnit's early vendor/autoload.php ran it before ABSPATH existed.
-sed -i '/require dirname( dirname( __FILE__ ) ) . \x27\/alondra.php\x27;/c\require \x27load-wc.php\x27;\nrequire dirname( dirname( __FILE__ ) ) . \x27/vendor/freemius/wordpress-sdk/start.php\x27;\nrequire dirname( dirname( __FILE__ ) ) . \x27/alondra.php\x27;' /var/www/html/wp-content/plugins/alondra/tests/bootstrap.php
+sed -i '/require dirname( dirname( __FILE__ ) ) . \x27\/alondra.php\x27;/c\require \x27load-wc.php\x27;\nrequire dirname( dirname( __FILE__ ) ) . \x27/vendor/freemius/wordpress-sdk/start.php\x27;\nrequire dirname( dirname( __FILE__ ) ) . \x27/alondra.php\x27;' "$SCAFFOLD/tests/bootstrap.php"
+cp "$SCAFFOLD/tests/bootstrap.php" "$PLUGIN/tests/bootstrap.php"
+chown "$OWNER" "$PLUGIN/tests/bootstrap.php"
 
-/var/www/html/wp-content/plugins/alondra/bin/install-wp-tests.sh wordpress_test root "${MARIADB_ROOT_PASSWORD}" "${WORDPRESS_DB_HOST}" "${VERSION}"
+"$SCAFFOLD/bin/install-wp-tests.sh" wordpress_test root "${MARIADB_ROOT_PASSWORD}" "${WORDPRESS_DB_HOST}" "${VERSION}"
+status=$?
 
-rm -f /var/www/html/wp-content/plugins/alondra/tests/test-sample.php
+rm -rf "$SCAFFOLD"
+exit $status
