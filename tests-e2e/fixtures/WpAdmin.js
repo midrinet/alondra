@@ -1,3 +1,8 @@
+import fs from 'fs';
+import { ADMIN_STATE } from '../setup/admin-state';
+
+const isLoginCookie = c => -1 !== c.name.search('wordpress_logged_in');
+
 export default class WpAdmin {
 
     /**
@@ -26,7 +31,10 @@ export default class WpAdmin {
     async login({ force = false }) {
         if (!force) {
             const cookies = await this.page.context().cookies();
-            if (cookies.find(c => -1 !== c.name.search('wordpress_logged_in'))) {
+            if (cookies.find(isLoginCookie)) {
+                return;
+            }
+            if (await this.restoreSavedSession()) {
                 return;
             }
         }
@@ -44,6 +52,29 @@ export default class WpAdmin {
 
         await this.page.click('#wp-submit');
         await this.page.waitForURL('./wp-admin/', { timeout: 15000 });
+    }
+
+    /**
+     * Add the setup project's admin cookies to this context, so a test logs in without the form.
+     * Only the admin's context gets them: a test that never logs in keeps browsing as a guest.
+     *
+     * @returns {Promise<boolean>} Whether a saved session for this site was found.
+     */
+    async restoreSavedSession() {
+        let state;
+        try {
+            state = JSON.parse(fs.readFileSync(ADMIN_STATE, 'utf8'));
+        } catch {
+            return false;
+        }
+        const host = new URL(this.baseURL).hostname;
+        // Only WordPress' auth cookies: a WooCommerce session cookie would share one cart across tests.
+        const cookies = (state.cookies || []).filter(c => c.name.startsWith('wordpress_') && c.domain.replace(/^\./, '') === host);
+        if (!cookies.find(isLoginCookie)) {
+            return false;
+        }
+        await this.page.context().addCookies(cookies);
+        return true;
     }
 
     async logout() {

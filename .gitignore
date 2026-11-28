@@ -224,6 +224,8 @@ docker/plugins/*.zip
 /tests/bootstrap.php
 /tests/test-sample.php
 **/test-results/
+# The admin session the Playwright setup project saves.
+tests-e2e/.auth/
 dev/helper/vendor
 
 .playwright-mcp
