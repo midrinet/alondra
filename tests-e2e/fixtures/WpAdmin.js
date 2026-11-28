@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { ADMIN_STATE } from '../setup/admin-state';
+import { adminState } from '../setup/admin-state';
 
 const isLoginCookie = c => -1 !== c.name.search('wordpress_logged_in');
 
@@ -63,7 +63,7 @@ export default class WpAdmin {
     async restoreSavedSession() {
         let state;
         try {
-            state = JSON.parse(fs.readFileSync(ADMIN_STATE, 'utf8'));
+            state = JSON.parse(fs.readFileSync(adminState(this.baseURL), 'utf8'));
         } catch {
             return false;
         }
