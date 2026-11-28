@@ -13,6 +13,8 @@ const isVisible = process.argv.includes('--headed')
 module.exports = defineConfig({
   testDir: './tests-e2e/specs',
   outputDir: process.env.CI ? '/tmp/test-results' : './tests-e2e/test-results/',
+  /* A hung run stops here instead of burning the job's whole timeout. */
+  globalTimeout: process.env.CI ? 12 * 60 * 1000 : 0,
   timeout: process.env.CI ? 2 * 60 * 1000 : 5 * 60 * 1000, // 2 min on CI, 5 locally
   /* Run tests in files in parallel */
   fullyParallel: false,
@@ -23,7 +25,10 @@ module.exports = defineConfig({
   /* Opt out of parallel tests on CI. */
   workers: 1,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: process.env.CI ? 'dot' : 'list',
+  /* On CI the JSON report feeds scripts/e2e-summary. */
+  reporter: process.env.CI
+    ? [['dot'], ['json', { outputFile: '/tmp/test-results/results.json' }]]
+    : 'list',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */

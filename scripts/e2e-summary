@@ -1,0 +1,80 @@
+#!/bin/bash
+# Per-spec-file and slowest-test durations from Playwright's JSON report, as Markdown.
+# Usage: scripts/e2e-summary [results.json]   (default: the CI report from playwright.config.js)
+# Appends to $GITHUB_STEP_SUMMARY when set, otherwise prints to stdout.
+
+REPORT="${1:-/tmp/test-results/results.json}"
+
+if [ ! -f "$REPORT" ]; then
+    echo "⚠️ No Playwright JSON report at $REPORT; nothing to summarize."
+    exit 0
+fi
+
+OUT="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+
+node - "$REPORT" >> "$OUT" <<'EOF'
+const fs = require('fs');
+const path = require('path');
+
+const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const files = new Map();
+const tests = [];
+
+const seconds = (ms) => (ms / 1000).toFixed(1);
+const cell = (text) => String(text).replace(/\|/g, '\\|');
+
+function walk(suite, file, titles) {
+    for (const spec of suite.specs || []) {
+        for (const test of spec.tests || []) {
+            const duration = (test.results || []).reduce((sum, r) => sum + (r.duration || 0), 0);
+            const status = test.results && test.results.length
+                ? test.results[test.results.length - 1].status
+                : 'skipped';
+            const entry = files.get(file) || { duration: 0, tests: 0, failed: 0, skipped: 0 };
+            entry.duration += duration;
+            entry.tests += 1;
+            if (status === 'skipped') {
+                entry.skipped += 1;
+            } else if (test.status === 'unexpected' || test.status === 'flaky') {
+                entry.failed += 1;
+            }
+            files.set(file, entry);
+            tests.push({ file, title: [...titles, spec.title].join(' › '), duration, status });
+        }
+    }
+    for (const child of suite.suites || []) {
+        walk(child, file, [...titles, child.title]);
+    }
+}
+
+for (const suite of report.suites || []) {
+    walk(suite, path.basename(suite.file || suite.title), []);
+}
+
+const lines = ['### E2E timings', ''];
+const stats = report.stats || {};
+if (stats.duration !== undefined) {
+    lines.push(`Run: ${seconds(stats.duration)} s, ${stats.expected || 0} passed, ${stats.unexpected || 0} failed, `
+        + `${stats.flaky || 0} flaky, ${stats.skipped || 0} skipped.`, '');
+}
+for (const error of report.errors || []) {
+    lines.push(`> ${cell((error.message || '').split('\n')[0])}`, '');
+}
+
+lines.push('| Spec file | Tests | Failed | Skipped | Time (s) |', '| --- | ---: | ---: | ---: | ---: |');
+for (const [file, e] of [...files].sort((a, b) => b[1].duration - a[1].duration)) {
+    lines.push(`| ${cell(file)} | ${e.tests} | ${e.failed} | ${e.skipped} | ${seconds(e.duration)} |`);
+}
+
+const slowest = tests.filter((t) => t.status !== 'skipped').sort((a, b) => b.duration - a.duration).slice(0, 10);
+if (slowest.length) {
+    lines.push('', '<details><summary>Slowest tests</summary>', '');
+    lines.push('| Test | Spec file | Status | Time (s) |', '| --- | --- | --- | ---: |');
+    for (const t of slowest) {
+        lines.push(`| ${cell(t.title)} | ${cell(t.file)} | ${t.status} | ${seconds(t.duration)} |`);
+    }
+    lines.push('', '</details>');
+}
+
+console.log(lines.join('\n') + '\n');
+EOF
