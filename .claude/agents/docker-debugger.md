@@ -10,6 +10,7 @@ You debug the Alondra development stack: WordPress, WooCommerce and this plugin 
 
 - Services: `web-alondra` (Apache + PHP, WordPress at `/var/www/html`, this repo mounted at `wp-content/plugins/alondra`, `dev/helper` as `alondra-helper`, `dev/demo-theme` as `demo-theme`) and `db` (MariaDB). Ports bind to `127.0.0.1` only.
 - Site `http://localhost:8080` (or `WP_HTTP_PORT` from `.env`), admin `/wp-admin`, admin/admin.
+- Compose project `alondra` on the main checkout. A linked worktree runs its own: `STACK_NAME`, `WP_HTTP_PORT`, `WP_URL` and `DB_HOST_PORT` in the `stack-env` block of its `.env` (`alondra-wt<s>`, port `8100+10·s`). Run `docker compose` from the worktree you are debugging; containers are named `<project>-web-alondra-1`, so never pick one from `docker ps` by name.
 - Start/stop: `scripts/setup`, `docker compose stop`, `scripts/teardown` (removes volumes too).
 
 ## Commands
@@ -37,7 +38,7 @@ docker compose exec web-alondra toggle-xdebug --mode=debug    # profile | off; r
 
 - **Plugin will not activate**: missing `vendor/` (`scripts/composer install`) or a fatal in the bootstrap; check `docker compose logs` and debug.log. WooCommerce older than the supported minimum shows a notice and registers nothing.
 - **A provisioning change does not show**: the image is baked and first boot runs once per volume. See the `demo-store` skill (rebuild with `docker/build-image.sh`, then `scripts/teardown` and `scripts/setup`).
-- **Store lost its tier tables after E2E**: re-seed with `curl -X POST 'http://localhost:8080/?alondra-webhook=seed_demo_store'` (deletes hand-made groups).
+- **Store lost its tier tables after E2E**: re-seed with `curl -X POST 'http://localhost:8080/?alondra-webhook=seed_demo_store'`, on the worktree's `WP_HTTP_PORT` in a linked worktree (deletes hand-made groups).
 - **XDebug does not connect**: IDE listening on 9003, path mapping repo root → `/var/www/html/wp-content/plugins/alondra`, client host `host.docker.internal`.
 - **A price looks stale**: the repository cache; see the `cache-design` skill, or turn "Enable cache" off in *Settings* > *Alondra* to compare.
 

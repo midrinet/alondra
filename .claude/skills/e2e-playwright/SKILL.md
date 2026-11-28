@@ -1,6 +1,6 @@
 ---
 name: e2e-playwright
-description: "Use when writing, changing or debugging a Playwright spec or page object under tests-e2e/, or when a change to seeded catalog data, the admin editor, the settings page or the plugins screen could break one. Covers how to run the suite, the catalog contract module, the title/term/SKU collision rules, the cache-buster and snackbar traps, reload-after-publish, and the plugin-management (003) behaviours."
+description: "Use when writing, changing or debugging a Playwright spec or page object under tests-e2e/, or when a change to seeded catalog data, the admin editor, the settings page or the plugins screen could break one. Covers how to run the suite, running stacks in several git worktrees at once, the catalog contract module, the title/term/SKU collision rules, the cache-buster and snackbar traps, reload-after-publish, and the plugin-management (003) behaviours."
 ---
 
 # Playwright E2E
@@ -28,6 +28,17 @@ Specs:
 `e2e-tests.yml` runs `001`, `002`, `003` and `005` as separate legs, each on its own runner with its own containers and volumes, so nothing a suite does to the seeded store reaches another. `003` has its own leg because "uninstalling removes the plugin's data" is a promise to WordPress.org users and something reviewers check. It is the least deterministic spec (activation redirects, a JS confirm dialog, AJAX row rewriting) against `retries: 0`; if it proves flaky, stabilise the spec rather than drop the leg. It reads no catalog data.
 
 After a run the store has lost its demo pricing groups; re-seed before taking screenshots (see the `demo-store` skill).
+
+## Several worktrees at once
+
+Each linked git worktree runs its own stack, so suites can run in two worktrees at the same time.
+
+- `scripts/setup` calls `scripts/stack-env` first. On the main checkout it does nothing (project `alondra`, ports 8080 and 3326). In a linked worktree it takes the lowest slot 1–19 that no worktree holds and whose ports nothing answers on, records it in `stack-slots` under `git rev-parse --git-common-dir`, and writes a `# >>> stack-env` … `# <<< stack-env` block into the worktree's `.env`: `STACK_NAME=alondra-wt<s>`, `WP_HTTP_PORT=8100+10·s`, `WP_URL` with that port, `DB_HOST_PORT` one above, `PB_ZIP_PATH` to the main checkout's zip, and any `*_TOKEN`/`*_KEY` the worktree leaves empty. The same path gets the same slot again; the block is rewritten, never appended twice.
+- Playwright's `baseURL` is `WP_URL`, so `scripts/playwright` in the worktree hits its own store. Plain `docker compose` in the worktree reads its `.env`, so `docker compose exec web-alondra …` reaches its own container.
+- The site URL is fixed at first boot, per volume. `scripts/setup` warns when `home` differs from `WP_URL`; `scripts/teardown` and `scripts/setup` re-provision.
+- `scripts/worktree add <branch> [path]` creates the worktree, copies `vendor/`, `dev/helper/vendor/` and `node_modules/` when their lock files match (`cp --reflink=auto`, free on Btrfs) and runs `stack-env`.
+- After `git worktree remove`, `scripts/stack-env --prune` frees the slot and runs `docker compose -p alondra-wt<s> down -v` when that project still has containers (it only names leftover volumes). Stacks take disk: prune and tear down routinely.
+- The Bruno collection's `Local.bru` targets 8080; point `baseUrl` at the worktree's port to use it there.
 
 ## Writing specs and page objects
 

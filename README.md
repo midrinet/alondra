@@ -112,6 +112,8 @@ The Playwright suite clears Alondra's tables between tests, which deletes the de
 curl -X POST 'http://localhost:8080/?alondra-webhook=seed_demo_store'
 ```
 
+Use your stack's port instead of `8080` in a linked worktree (see [Several worktrees at once](#several-worktrees-at-once)).
+
 That clears Alondra's three tables and re-runs the whole seeder: the pricing groups come back with the ids the demo store expects, and everything else reports `unchanged`. Do this before taking screenshots of a store the suite has run against.
 
 **It deletes any pricing group you created by hand.** The suite clears the tables at the start of each spec rather than the end, so the last spec's group outlives the run and keeps the lowest id — and a store without a license picks the first matching group by creation id, so that leftover would win over the re-seeded demo group and the product page would show its tiers. Restoring the demo store means starting from empty tables. Nothing outside those three tables is removed, and `scripts/setup` runs the same seeder without clearing, so your own groups survive a normal setup.
@@ -130,7 +132,7 @@ To stop the containers and perform the cleanup operations run:
 ./scripts/teardown
 ```
 
-Then, access to [plugin settings](http://localhost:8000/wp-admin) and login with user `admin` and password `admin`, or browse the [frontend](http://localhost:8000/?post_type=product)
+Then, access to [plugin settings](http://localhost:8080/wp-admin) and login with user `admin` and password `admin`, or browse the [frontend](http://localhost:8080/?post_type=product). The port is `WP_HTTP_PORT` in `.env`.
 
 ### Configuration
 
@@ -138,6 +140,25 @@ By default, the environment is set up with the latest versions of WordPress and 
 You might like to change this behavior in some scenarios (for example, to test with a different version of WordPress/PHP). 
 
 For those cases, make a copy of the ```.env.sample``` file in the root directory of the repository, rename it to ```.env``` and customize the values according your needs.
+
+### Several worktrees at once
+
+Each linked git worktree runs its own stack beside the main checkout's: its own containers, volumes and ports. `scripts/setup` arranges it on its first run in a worktree by calling `scripts/stack-env`, which gives the worktree a slot from 1 to 19 and writes a block between `# >>> stack-env` and `# <<< stack-env` into its `.env`:
+
+| Variable | Slot `s` | Slot 1 |
+| -------- | -------- | ------ |
+| `STACK_NAME` (compose project) | `alondra-wt<s>` | `alondra-wt1` |
+| `WP_HTTP_PORT`, `WP_URL` | `8100 + 10·s` | `8110`, `http://localhost:8110` |
+| `DB_HOST_PORT` | `8101 + 10·s` | `8111` |
+
+The main checkout keeps `alondra`, `8080` and `3326`. A worktree keeps its slot for as long as it exists, and the block also points `PB_ZIP_PATH` at the main checkout's Product Bundles zip and copies from the main checkout's `.env` every `*_TOKEN` and `*_KEY` value the worktree's own leaves empty. Slots are recorded in `stack-slots` inside the repository's git directory.
+
+```bash
+scripts/worktree add <branch> [path]   # new worktree, vendor/ and node_modules/ copied when the lock files match
+scripts/stack-env --prune              # after git worktree remove: frees the slot, removes that stack's containers and volumes
+```
+
+`scripts/composer` shares the host's Composer cache (`COMPOSER_CACHE_DIR`, default `~/.cache/composer`) across checkouts. Requests in the Bruno collection (`dev/helper/bruno`) target `http://localhost:8080`; change `baseUrl` in `environments/Local.bru` for a worktree's stack.
 
 ## Utilities
 
@@ -154,6 +175,8 @@ This repo contains a group of utility scripts under ```scripts/``` directory. Th
 | ```./scripts/install-git-hooks``` | Install git hooks: pre-commit, pre-push, post-merge, post-checkout (see below) |
 | ```./scripts/cp-sources``` | Copy WordPress Core and WooCommerce code to ```docker/``` |
 | ```./scripts/setup``` | Setup and start the Docker environment |
+| ```./scripts/stack-env [--prune]``` | Give a linked worktree its own stack name and ports, or forget removed worktrees and their stacks |
+| ```./scripts/worktree add <branch> [path]``` | Create a linked worktree with its dependencies and its own stack |
 | ```./scripts/teardown``` | Stop the Docker environment and perform cleanup operations |
 | ```docker compose exec web-alondra toggle-xdebug --mode=debug``` | Turn XDebug on (`--mode=profile` to profile, `--mode=off` to turn it off). By default XDebug is disabled to improve the performance |
 
@@ -213,7 +236,7 @@ docker compose exec web-alondra /usr/local/bin/run-tests.sh
 
 ## End to end Tests
 
-You can use the provided utility `scripts/playwright` to run E2E tests defined in `tests-e2e` directory. This utility will run tests in a headless mode inside of a Docker container of the official image provided by the Playwright team.
+You can use the provided utility `scripts/playwright` to run E2E tests defined in `tests-e2e` directory. It loads `.env` and runs the project's own Playwright (`node_modules/.bin/playwright`) on the host against `WP_URL`, headless by default, so it needs Node on the host, `scripts/pnpm install` and a browser from `node_modules/.bin/playwright install chromium` first.
 
 Also, you can pass additional arguments to the utility to configure test execution, like this:
 
@@ -236,7 +259,7 @@ More info at: https://playwright.dev/docs/intro
 
 ### Running using headed mode
 
-It is possible to run Playwright in headed mode. This will open a browser window to execute the tests. For now, it is not possible by using the utility inside the container, so you need Node and pnpm on your local machine (Node ^22.22.3 or ^24.15.0, e.g. through nvm; pnpm through `corepack enable` or `npm i -g pnpm`). See system requirements at: https://playwright.dev/docs/intro#system-requirements.
+It is possible to run Playwright in headed mode. This will open a browser window to execute the tests. Like every run, it uses Node on your local machine (Node ^22.22.3 or ^24.15.0, e.g. through nvm; pnpm through `corepack enable` or `npm i -g pnpm`). See system requirements at: https://playwright.dev/docs/intro#system-requirements.
 
 Then, install browsers using this command (from the repository root):
 

@@ -1,0 +1,55 @@
+#!/bin/bash
+# Creates a linked worktree ready to run its own stack: dependencies copied from this checkout
+# when the lock files match, and its own stack slot.
+# Usage: scripts/worktree add <branch> [path]
+
+. "$(dirname "$(realpath "$0")")/common.sh"
+cd "$BASEDIR" || exit 1
+
+if [ "$1" != "add" ] || [ -z "$2" ]; then
+    echo "Usage: scripts/worktree add <branch> [path]"
+    exit 1
+fi
+
+if [ "$(dirname "$SCRIPTS")" != "$(pwd -P)" ]; then
+    echo "❌ Run this from Alondra's own checkout. A project that holds it as a submodule brings its own scripts/worktree."
+    exit 1
+fi
+
+branch="$2"
+path="${3:-$(dirname "$(pwd -P)")/$(basename "$(pwd -P)")-${branch//\//-}}"
+
+if git show-ref --quiet "refs/heads/$branch" || git show-ref --quiet "refs/remotes/origin/$branch"; then
+    git worktree add "$path" "$branch" || exit 1
+else
+    git worktree add -b "$branch" "$path" || exit 1
+fi
+path="$(cd "$path" && pwd -P)"
+
+# On a copy-on-write filesystem (Btrfs, XFS, APFS) the copies cost no disk until they change.
+install=0
+for pair in composer.lock:vendor dev/helper/composer.lock:dev/helper/vendor pnpm-lock.yaml:node_modules; do
+    lock="${pair%%:*}"
+    dir="${pair#*:}"
+    if [ -d "$dir" ] && cmp -s "$lock" "$path/$lock"; then
+        echo "📦 Copying $dir..."
+        cp -a --reflink=auto "$dir" "$path/$dir" 2>/dev/null || { rm -rf "${path:?}/$dir"; cp -a "$dir" "$path/$dir"; } || exit 1
+    else
+        echo "⚠️ $dir not copied: missing here or $lock differs."
+        install=1
+    fi
+done
+
+cd "$path" || exit 1
+if [ -f scripts/stack-env ]; then
+    scripts/stack-env || exit 1
+else
+    echo "⚠️ $branch has no scripts/stack-env, so its stack would take this checkout's names and ports. Merge main into it first."
+fi
+
+echo "✅ Worktree ready at $path"
+if [ $install -eq 1 ]; then
+    echo "Next: cd $path && scripts/setup --install"
+else
+    echo "Next: cd $path && scripts/pnpm run build && scripts/setup"
+fi

@@ -37,6 +37,12 @@ load_env() {
     if [ -f "$BASE_ENV" ] && [ "$BASE_ENV" != "$ENV_FILE" ]; then
         . "$BASE_ENV"
     fi
+    _base_port="$WP_HTTP_PORT"
     . "$ENV_FILE"
     set +o allexport
+
+    # The base file expanded WP_URL from its own port, before the outer .env could move it.
+    if [ "$WP_HTTP_PORT" != "$_base_port" ] && ! grep -q '^WP_URL=' "$ENV_FILE"; then
+        export WP_URL="http://localhost:$WP_HTTP_PORT"
+    fi
 }

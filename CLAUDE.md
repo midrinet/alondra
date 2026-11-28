@@ -45,9 +45,11 @@ cp .env.sample .env              # first time
 scripts/setup --install          # start containers, install deps, provision, seed the demo store
 scripts/setup                    # start again (reseeds idempotently)
 scripts/teardown                 # remove containers and volumes
+scripts/worktree add <branch>    # linked worktree with copied deps and its own stack
+scripts/stack-env --prune        # after git worktree remove: free the slot, drop that stack
 ```
 
-WordPress admin at `http://localhost:8080/wp-admin` (admin/admin). Ports bind to `127.0.0.1` only, and `docker/apache-deny-repo-files.conf` refuses every dotfile and dot-directory under the plugin mount plus the dev folders: the stack is admin/admin and the helper's webhooks are unauthenticated. Key `.env` vars: `PHP_VERSION`, `WP_VERSION`, `WC_VERSION`, `WP_HTTP_PORT`; store identity lives in `docker/Dockerfile` (see `demo-store`). `scripts/composer` runs `ghcr.io/midrinet/composer` pinned by digest (`docker/Dockerfile.composer` only rebuilds it; move the digest after a rebuild).
+WordPress admin at `http://localhost:8080/wp-admin` (admin/admin) on the main checkout; a linked worktree gets its own compose project and ports from `scripts/stack-env`, which `scripts/setup` calls first (`STACK_NAME=alondra-wt<s>`, `WP_HTTP_PORT=8100+10·s`, `DB_HOST_PORT` one above, slots 1–19 in `stack-slots` under the git common dir; see `e2e-playwright`). Ports bind to `127.0.0.1` only, and `docker/apache-deny-repo-files.conf` refuses every dotfile and dot-directory under the plugin mount plus the dev folders: the stack is admin/admin and the helper's webhooks are unauthenticated. Key `.env` vars: `PHP_VERSION`, `WP_VERSION`, `WC_VERSION`, `WP_HTTP_PORT`, `STACK_NAME`, `DB_HOST_PORT`; store identity lives in `docker/Dockerfile` (see `demo-store`). `scripts/composer` runs `ghcr.io/midrinet/composer` pinned by digest (`docker/Dockerfile.composer` only rebuilds it; move the digest after a rebuild) with the host's Composer cache mounted.
 
 ## Build, Test, Quality
 
@@ -71,7 +73,7 @@ The wrappers run inside Docker except Playwright's runner. Remove a `node_module
 
 ## Git Hooks and CI
 
-`scripts/install-git-hooks` once after cloning. pre-commit (staged PHP): PHPCBF → PHPCS → syntax 7.4–8.3 → PHPStan when a file is outside `dev/`. pre-push: full PHPUnit. post-merge/post-checkout: reminds to reinstall deps when a lock file changed.
+`scripts/install-git-hooks` once after cloning; the hooks are shared by every worktree and lint and test the one they run in. pre-commit (staged PHP): PHPCBF → PHPCS → syntax 7.4–8.3 → PHPStan when a file is outside `dev/`. pre-push: full PHPUnit. post-merge/post-checkout: reminds to reinstall deps when a lock file changed.
 
 `.github/workflows/`, on pull requests into `main` unless noted: `unit-tests.yml` (WP 6.8/WC 10.4.4, WP 7.1/WC 11.0.1, a Product Bundles leg, and WP 7.1/WC 11.2.0), `e2e-tests.yml` (legs `001`, `002`, `003`, `005`, each on its own runner), `php-qa.yml` (on push: syntax, PHPCS, PHPStan, `composer dump-autoload --strict-psr`), `build-release.yml` (build → e2e-dist → deploy to WordPress.org, see `release`), `build-docker-image.yml` (republishes the dev image).
 
@@ -116,7 +118,7 @@ Task-specific knowledge lives in `.claude/skills/`:
 
 - `run-tests` — which suites and gates to run for a change, and the exact commands.
 - `phpunit-traps` — temporary tables, DDL commits, cache test setup, query-count deltas, running one test.
-- `e2e-playwright` — running specs, the catalog contract, name-collision rules, timing traps, plugin-management tests.
+- `e2e-playwright` — running specs, stacks in several worktrees, the catalog contract, name-collision rules, timing traps, plugin-management tests.
 - `demo-store` — the seeder, re-seeding after E2E, baked image and re-provisioning, store identity, demo images.
 - `extension-points` — the public `alondra_*` hooks and protected seams for add-ons.
 - `cache-design` — the repository cache and admin HTTP caching.

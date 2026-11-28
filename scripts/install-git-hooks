@@ -4,19 +4,20 @@
 set -e
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-HOOKS_DIR="$REPO_ROOT/.git/hooks"
-PRE_COMMIT="$HOOKS_DIR/pre-commit"
-
-if [ ! -d "$HOOKS_DIR" ]; then
-    echo "Error: .git/hooks directory not found. Are you in a git repository?" >&2
+# Not $REPO_ROOT/.git/hooks: .git is a file in a linked worktree and in a submodule.
+if ! HOOKS_DIR="$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-path hooks)"; then
+    echo "Error: $REPO_ROOT is not a git repository." >&2
     exit 1
 fi
+mkdir -p "$HOOKS_DIR"
+PRE_COMMIT="$HOOKS_DIR/pre-commit"
 
 cat > "$PRE_COMMIT" <<'EOF'
 #!/bin/bash
 # Pre-commit hook: runs PHPCBF on staged files, then PHPStan.
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# Every worktree shares these hooks, so resolve the one being committed in at run time.
+REPO_ROOT="$(git rev-parse --show-toplevel)"
 
 # Collect staged PHP files from the three trees the QA wrappers can reach: the plugin at the
 # repo root, the helper plugin (dev/helper) and the demo theme (dev/demo-theme). PHPStan below
@@ -60,7 +61,7 @@ fi
 
 if git -C "$REPO_ROOT" diff --cached --name-only --diff-filter=ACM | grep -v '^dev/' | grep -q '\.php$'; then
     echo "Running PHPStan static analysis..."
-    if ! docker compose -f "$REPO_ROOT/compose.yml" exec -T web-alondra \
+    if ! docker compose --project-directory "$REPO_ROOT" exec -T web-alondra \
         php wp-content/plugins/alondra/vendor/bin/phpstan analyse \
         -c wp-content/plugins/alondra/phpstan.neon \
         --memory-limit=1G --no-progress; then
@@ -88,10 +89,10 @@ cat > "$PRE_PUSH" <<'EOF'
 #!/bin/bash
 # Pre-push hook: runs PHPUnit before pushing to the remote.
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+REPO_ROOT="$(git rev-parse --show-toplevel)"
 
 echo "Running PHPUnit tests..."
-if ! docker compose -f "$REPO_ROOT/compose.yml" exec -T web-alondra \
+if ! docker compose --project-directory "$REPO_ROOT" exec -T web-alondra \
     /usr/local/bin/run-tests.sh; then
     echo ""
     echo "PHPUnit tests failed. Push aborted."
@@ -118,7 +119,7 @@ cat > "$HOOK" <<'EOF'
 #!/bin/bash
 # post-merge / post-checkout hook: remind to reinstall deps when manifests change.
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+REPO_ROOT="$(git rev-parse --show-toplevel)"
 
 # For post-checkout: $1=prev HEAD, $2=new HEAD, $3=1 if branch checkout (not file)
 # For post-merge: no arguments.
