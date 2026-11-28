@@ -3,6 +3,8 @@
 . "$(dirname "$(realpath "$0")")/common.sh"
 cd "$BASEDIR" || exit 1
 
+# A linked worktree gets its own project and ports before anything reads them.
+"$SCRIPTS/stack-env" || exit 1
 load_env
 
 # Variables
