@@ -1,7 +1,12 @@
 ARG WP_VERSION=6.9.1
 ARG PHP_VERSION=8.5
+# First boot's defaults, and what the store snapshot below is built for: build-image.sh passes
+# the values the stacks are started with.
+ARG WP_LOCALE="en_US"
+ARG WP_THEME="twentytwentyfour"
+ARG WP_PLUGINS="woocommerce"
 
-FROM wordpress:${WP_VERSION}-php${PHP_VERSION}
+FROM wordpress:${WP_VERSION}-php${PHP_VERSION} AS base
 
 SHELL ["/bin/bash", "-c"]
 
@@ -59,10 +64,6 @@ RUN chmod +x /usr/local/bin/wp-entrypoint.sh /usr/local/bin/setup-tests.sh /usr/
 COPY ./demo-store/images/*.jpg /demo-store/images/
 COPY ./demo-store/files/*.pdf /demo-store/files/
 
-ENV WP_LOCALE="en_US"
-ENV WP_THEME="twentytwentyfour"
-ENV WP_PLUGINS="woocommerce"
-
 # The demo store identity lives here rather than in .env: .env is gitignored and
 # already exists on every developer's machine, and compose passes it in as env_file,
 # so a value defined there would keep whatever that stale copy holds.
@@ -84,3 +85,25 @@ ENV WC_DIMENSION_UNIT="cm"
 # alone, so a priced shipping line would break six assertions at the next teardown.
 ENV WC_SHIPPING_ZONE_METHOD_ID="free_shipping"
 ENV WC_SHIPPING_ZONE_METHOD_SETTINGS='{"title":"Free shipping"}'
+
+# The provisioned store, built here once instead of downloaded at every first boot (see
+# build-snapshot.sh). A stage of its own, so neither MariaDB's server nor the admin credentials
+# reach the image: only the snapshot directory is copied out of it.
+FROM base AS snapshot
+ARG WP_LOCALE
+ARG WP_THEME
+ARG WP_PLUGINS
+ARG WP_ADMIN_USER
+ARG WP_ADMIN_PASSWORD
+ARG WP_ADMIN_EMAIL
+COPY ./build-snapshot.sh /usr/local/bin/build-snapshot.sh
+RUN /usr/local/bin/build-snapshot.sh
+
+FROM base
+ARG WP_LOCALE
+ARG WP_THEME
+ARG WP_PLUGINS
+ENV WP_LOCALE="${WP_LOCALE}"
+ENV WP_THEME="${WP_THEME}"
+ENV WP_PLUGINS="${WP_PLUGINS}"
+COPY --from=snapshot /opt/alondra/snapshot /opt/alondra/snapshot

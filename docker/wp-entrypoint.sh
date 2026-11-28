@@ -1,37 +1,35 @@
 #!/bin/bash
 
-# Check if need to install WordPress
-if [ ! -f /var/www/html/.post-install-complete ]; then
-     wait_for() {
-        local retry=60
-        local timeout=1
-        local start=$(date +%s)
+# The store provision_store builds, saved at image build time by `wp-entrypoint.sh --snapshot`
+# (docker/build-snapshot.sh) so first boot restores it instead of downloading from wordpress.org.
+SNAPSHOT_DIR=/opt/alondra/snapshot
+# Stands for the site URL in the snapshot's dump; restore_store replaces it with WP_URL.
+SNAPSHOT_URL=http://alondra-snapshot.invalid
 
-        while [ $(($(date +%s) - $start)) -lt $retry ]; do
-            if "$@" > /dev/null 2>&1; then
-                return 0
-            fi
-            sleep $timeout
-        done
-        return 1
-    }
+# Everything provision_store reads besides WP_URL, hashed: a snapshot is restored only into the
+# store it would have built, so a leg on another WooCommerce version provisions as before.
+store_inputs() {
+    local name
+    for name in WP_LOCALE WP_THEME WP_PLUGINS WP_ADMIN_USER WP_ADMIN_PASSWORD WP_ADMIN_EMAIL \
+        WORDPRESS_TABLE_PREFIX WC_STORE_NAME WC_STORE_TAGLINE WC_STORE_ADDRESS WC_STORE_ADDRESS_2 \
+        WC_STORE_CITY WC_STORE_POSTCODE WC_DEFAULT_COUNTRY WC_CURRENCY WC_CURRENCY_POSITION \
+        WC_PRICE_THOUSAND_SEPARATOR WC_PRICE_DECIMAL_SEPARATOR WC_WEIGHT_UNIT WC_DIMENSION_UNIT \
+        WC_SHIPPING_ZONE_METHOD_ID WC_SHIPPING_ZONE_METHOD_SETTINGS; do
+        printf '%s=%s\n' "$name" "${!name}"
+    done | sha256sum | cut -d ' ' -f 1
+}
 
-    # Override WP_URL if PUBLIC_URL is set
-    if [ -n "$PUBLIC_URL" ]; then
-        WP_URL="$PUBLIC_URL"
+get_pkg_and_version() {
+    IFS=':' read -r pkg version <<< "$1"
+    if [ -n "${version}" ]; then
+        version=" --version=${version}"
     fi
-    
-    # Wait for database to be ready and then create it.
-    DB_PORT=3306
-    result=$(wait_for nc -z "${WORDPRESS_DB_HOST}" "${DB_PORT}")
-    if [ "$result" == "1" ]; then
-        echo "❌ ${WORDPRESS_DB_HOST}:${DB_PORT} is not available"
-        touch /var/www/html/.post-install-failed
-        exit 1
-    fi
+    echo "${pkg}${version}"
+}
 
-    cd '/var/www/html'
-
+# WordPress, WooCommerce, the theme and the store settings: everything first boot does that
+# depends neither on the bind-mounted plugins nor on the site URL beyond `wp core install`.
+provision_store() {
     # Run WordPress installation wizard
     wp core install --allow-root \
     --url="${WP_URL}" \
@@ -41,14 +39,6 @@ if [ ! -f /var/www/html/.post-install-complete ]; then
     --admin_email="${WP_ADMIN_EMAIL}" \
     --locale="${WP_LOCALE}" \
     --skip-email
-
-    get_pkg_and_version() {
-        IFS=':' read -r pkg version <<< "$1"
-        if [ -n "${version}" ]; then
-            version=" --version=${version}"
-        fi
-        echo "${pkg}${version}"
-    }
 
     # Install plugins
     wp plugin deactivate --allow-root --all
@@ -76,10 +66,6 @@ if [ ! -f /var/www/html/.post-install-complete ]; then
         done
     fi
 
-    # Last, so it supersedes whatever WP_THEME activated. Its parent, twentytwentyfive,
-    # ships with core, and demo-theme itself is bind-mounted from dev/demo-theme/.
-    wp theme activate --allow-root demo-theme
-
     # Setup WordPress options
     # blogname is already written by `wp core install --title`; the tagline has no such flag.
     wp option update --allow-root blogdescription "${WC_STORE_TAGLINE}"
@@ -106,6 +92,74 @@ if [ ! -f /var/www/html/.post-install-complete ]; then
     wp option update --allow-root woocommerce_store_pages_only no
 
     wp wc shipping_zone_method create 0 --method_id="${WC_SHIPPING_ZONE_METHOD_ID}" --settings="${WC_SHIPPING_ZONE_METHOD_SETTINGS}" --user=admin --allow-root
+}
+
+save_snapshot() {
+    mkdir -p "$SNAPSHOT_DIR" || exit 1
+    wp db export --allow-root "$SNAPSHOT_DIR/store.sql" || exit 1
+    cp -a wp-content "$SNAPSHOT_DIR/" || exit 1
+    store_inputs > "$SNAPSHOT_DIR/inputs"
+}
+
+restore_store() {
+    cp -a "$SNAPSHOT_DIR/wp-content/." wp-content/ || exit 1
+    wp db import --allow-root "$SNAPSHOT_DIR/store.sql" || exit 1
+    # --all-tables: WooCommerce's own tables are not registered with $wpdb.
+    wp search-replace --allow-root --all-tables --report-changed-only "$SNAPSHOT_URL" "$WP_URL" || exit 1
+    # The same URL inside JSON values (WooCommerce's cached block script data), slashes escaped.
+    wp search-replace --allow-root --all-tables --report-changed-only "${SNAPSHOT_URL//\//\\/}" "${WP_URL//\//\\/}" || exit 1
+}
+
+# Check if need to install WordPress
+if [ ! -f /var/www/html/.post-install-complete ]; then
+     wait_for() {
+        local retry=60
+        local timeout=1
+        local start=$(date +%s)
+
+        while [ $(($(date +%s) - $start)) -lt $retry ]; do
+            if "$@" > /dev/null 2>&1; then
+                return 0
+            fi
+            sleep $timeout
+        done
+        return 1
+    }
+
+    # Override WP_URL if PUBLIC_URL is set
+    if [ -n "$PUBLIC_URL" ]; then
+        WP_URL="$PUBLIC_URL"
+    fi
+
+    # Wait for database to be ready and then create it.
+    DB_PORT=3306
+    result=$(wait_for nc -z "${WORDPRESS_DB_HOST}" "${DB_PORT}")
+    if [ "$result" == "1" ]; then
+        echo "❌ ${WORDPRESS_DB_HOST}:${DB_PORT} is not available"
+        touch /var/www/html/.post-install-failed
+        exit 1
+    fi
+
+    cd '/var/www/html'
+
+    if [ "$1" == "--snapshot" ]; then
+        WP_URL="$SNAPSHOT_URL"
+        provision_store
+        save_snapshot
+        exit 0
+    fi
+
+    if [ -f "$SNAPSHOT_DIR/inputs" ] && [ "$(cat "$SNAPSHOT_DIR/inputs")" == "$(store_inputs)" ]; then
+        echo "Restoring the store from the image's snapshot..."
+        restore_store
+    else
+        echo "The image holds no snapshot of this store: installing it from wordpress.org..."
+        provision_store
+    fi
+
+    # Last, so it supersedes whatever WP_THEME activated. Its parent, twentytwentyfive,
+    # ships with core, and demo-theme itself is bind-mounted from dev/demo-theme/.
+    wp theme activate --allow-root demo-theme
 
     wp plugin activate --allow-root alondra
     wp plugin is-active --allow-root alondra || { echo "❌ alondra failed to activate (missing vendor/ or fatal during bootstrap)"; exit 1; }

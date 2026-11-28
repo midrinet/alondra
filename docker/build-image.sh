@@ -45,6 +45,11 @@ fi
 
 build_args=" --build-arg PHP_VERSION=$PHP_VERSION"
 build_args+=" --build-arg WP_VERSION=$WP_VERSION"
+# Without a value each takes the one sourced above, so the image's store snapshot is built for
+# the stacks this env file starts (an unset one keeps the Dockerfile's default).
+for name in WP_LOCALE WP_THEME WP_PLUGINS WP_ADMIN_USER WP_ADMIN_PASSWORD WP_ADMIN_EMAIL; do
+    build_args+=" --build-arg $name"
+done
 
 # Build the Docker image
 echo "Building Docker image for WordPress $WP_VERSION with PHP $PHP_VERSION..."
