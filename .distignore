@@ -27,6 +27,7 @@ node_modules
 /tests-e2e
 /phpunit.xml.dist
 /playwright.config.js
+/eslint.config.js
 .phpunit.*
 /release
 .distignore

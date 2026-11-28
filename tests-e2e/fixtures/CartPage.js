@@ -41,13 +41,13 @@ export default class CartPage {
 
         await this.page.locator(couponInput).fill(coupon);
         await this.page.locator(applyCouponBtn).click();
-        await this.page.waitForSelector(rmCouponSel);
+        await this.page.locator(rmCouponSel).first().waitFor();
     }
 
     async removeCoupon({ theme = 'storefront' }) {
         const rmCouponSel = this.theme[theme].rmCouponSel;
         await this.page.locator(rmCouponSel).click();
-        await this.page.waitForSelector(rmCouponSel, { state: 'detached' });
+        await this.page.locator(rmCouponSel).first().waitFor({ state: 'detached' });
     }
 
     async setQuantity({ quantity, theme = 'storefront' }) {
