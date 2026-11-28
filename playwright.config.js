@@ -1,4 +1,5 @@
 // @ts-check
+const path = require('path');
 const { defineConfig, devices } = require('@playwright/test');
 
 // slowMo only when the run is visible (headed / ui / debug).
@@ -43,9 +44,17 @@ module.exports = defineConfig({
 
   /* Configure projects for major browsers */
   projects: [
+    /* Logs the admin in once per run; WpAdmin.login() restores that session instead of the form. */
+    {
+      name: 'setup',
+      testDir: path.join(__dirname, 'tests-e2e/setup'),
+      testMatch: /\.setup\.js$/,
+      use: { ...devices['Desktop Chromium'] },
+    },
     {
       name: 'chromium',
       use: { ...devices['Desktop Chromium'] },
+      dependencies: ['setup'],
     },
   ],
 });
