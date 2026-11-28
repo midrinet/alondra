@@ -2,8 +2,10 @@
 # This script copies the source files from within the container to the host.
 # Usefull for debugging and development.
 . "$(dirname "$(realpath "$0")")/common.sh"
-# get id of the container
-container_id=$(docker ps | grep web-alondra | head -n 1 | awk '{print $1}')
+cd "$BASEDIR" || exit 1
+load_env
+# This project's container, not whichever stack docker ps lists first.
+container_id=$(docker compose ps -q web-alondra)
 
 if [ -z "$container_id" ]; then
     echo "Container not found! Skipping copy."
