@@ -82,6 +82,11 @@ while [ $(($(date +%s) - $start)) -lt $retry ]; do
         # so the seeder reports the five demo packs as skipped and seeds everything else.
         # Fatal rather than a warning: a half-seeded catalog is a broken store that looks provisioned.
         docker compose exec -T web-alondra wp eval-file wp-content/plugins/alondra-helper/demo-store/seed.php --allow-root || { echo "❌ Could not seed the demo store catalog."; exit 1; }
+        # The URL is fixed at first boot, so a port changed since then leaves the site on the old one.
+        home=$(docker compose exec -T web-alondra wp option get home --allow-root 2>/dev/null | tr -d '\r')
+        if [ -n "$home" ] && [ "$home" != "${PUBLIC_URL:-$WP_URL}" ]; then
+            echo "⚠️ The site answers at $home, not ${PUBLIC_URL:-$WP_URL}. Run scripts/teardown and scripts/setup to provision it again."
+        fi
         seconds=$(($(date +%s) - $start))
         echo "✅ Done in ${seconds} seconds."
         echo "🔗 Access Alondra settings at ${WP_URL}/wp-admin"
