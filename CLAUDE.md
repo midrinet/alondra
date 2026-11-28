@@ -47,7 +47,7 @@ scripts/setup                    # start again (reseeds idempotently)
 scripts/teardown                 # remove containers and volumes
 ```
 
-WordPress admin at `http://localhost:8080/wp-admin` (admin/admin). Ports bind to `127.0.0.1` only, and `docker/apache-deny-repo-files.conf` refuses every dotfile and dot-directory under the plugin mount plus the dev folders: the stack is admin/admin and the helper's webhooks are unauthenticated. Key `.env` vars: `PHP_VERSION`, `WP_VERSION`, `WC_VERSION`, `WP_HTTP_PORT`; store identity lives in `docker/Dockerfile` (see `demo-store`). `scripts/composer` pulls `ghcr.io/midrinet/composer:latest` (`docker/Dockerfile.composer` only rebuilds it).
+WordPress admin at `http://localhost:8080/wp-admin` (admin/admin). Ports bind to `127.0.0.1` only, and `docker/apache-deny-repo-files.conf` refuses every dotfile and dot-directory under the plugin mount plus the dev folders: the stack is admin/admin and the helper's webhooks are unauthenticated. Key `.env` vars: `PHP_VERSION`, `WP_VERSION`, `WC_VERSION`, `WP_HTTP_PORT`; store identity lives in `docker/Dockerfile` (see `demo-store`). `scripts/composer` runs `ghcr.io/midrinet/composer` pinned by digest (`docker/Dockerfile.composer` only rebuilds it; move the digest after a rebuild).
 
 ## Build, Test, Quality
 

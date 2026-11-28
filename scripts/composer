@@ -6,4 +6,7 @@ if [[ "$@" != *"--working-dir"* && "$@" != *"-d"* ]]; then
     set -- "$@" "--working-dir=."
 fi
 
-docker run --rm -u $(id -u):$(id -g) -v "${BASEDIR}/":/app -w /app ghcr.io/midrinet/composer:latest "$@"
+# Pinned by digest so every run gets the same Composer; bump it after build-composer-image.yml pushes a new one.
+COMPOSER_IMAGE="ghcr.io/midrinet/composer@sha256:66a1ec37094ef9b1ea36f2557dc9642c4bfeb365a0e818307c72f0faf45e4d48"
+
+docker run --rm -u $(id -u):$(id -g) -v "${BASEDIR}/":/app -w /app "$COMPOSER_IMAGE" "$@"
