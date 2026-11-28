@@ -119,7 +119,7 @@ Task-specific knowledge lives in `.claude/skills/`:
 
 - `run-tests` — which suites and gates to run for a change, and the exact commands.
 - `phpunit-traps` — temporary tables, DDL commits, cache test setup, query-count deltas, running one test.
-- `e2e-playwright` — running specs, stacks in several worktrees, the catalog contract, name-collision rules, timing traps, plugin-management tests.
+- `e2e-playwright` — running specs, stacks in several worktrees, the catalog contract, name-collision rules, timing traps, plugin-management tests. Changing a spec follows its "Keeping the suite fast" rules (lint and time budget).
 - `demo-store` — the seeder, re-seeding after E2E, baked image and re-provisioning, store identity, demo images.
 - `extension-points` — the public `alondra_*` hooks and protected seams for add-ons.
 - `cache-design` — the repository cache and admin HTTP caching.
