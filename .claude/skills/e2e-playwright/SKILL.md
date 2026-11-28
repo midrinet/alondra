@@ -7,7 +7,7 @@ description: "Use when writing, changing or debugging a Playwright spec or page 
 
 ## Running
 
-The suite needs the stack running (`scripts/setup`) and is slow; prefer PHPUnit for anything it can prove. `scripts/playwright` loads `.env` and runs `npx playwright test` on the host (Node and `scripts/pnpm install` first).
+The suite needs the stack running (`scripts/setup`) and is slow; prefer PHPUnit for anything it can prove. `scripts/playwright` loads `.env` and runs free's own `node_modules/.bin/playwright test` on the host (Node and `scripts/pnpm install` first). On CI the config adds a JSON report at `/tmp/test-results/results.json` and a 12-minute `globalTimeout`; `scripts/e2e-summary` turns the report into per-spec durations.
 
 ```bash
 scripts/playwright                                                     # All specs

@@ -202,6 +202,10 @@ jobs:
       - name: Run E2E tests
         run: scripts/playwright ${{ matrix.suite }}
 
+      - name: Summarize E2E timings
+        if: success() || failure()
+        run: scripts/e2e-summary
+
       - name: Dump container logs on failure
         if: failure()
         run: docker compose logs --no-color > /tmp/container-logs.txt
