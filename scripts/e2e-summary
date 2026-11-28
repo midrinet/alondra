@@ -1,24 +1,30 @@
 #!/bin/bash
-# Per-spec-file and slowest-test durations from Playwright's JSON report, as Markdown.
-# Usage: scripts/e2e-summary [results.json]   (default: the CI report from playwright.config.js)
-# Appends to $GITHUB_STEP_SUMMARY when set, otherwise prints to stdout.
+# Per-spec-file and slowest-test durations from Playwright's JSON report, as Markdown, checked against a budget.
+# Usage: scripts/e2e-summary [results.json] [budget.json]
+#   results.json  default: the CI report from playwright.config.js
+#   budget.json   default: tests-e2e/e2e-budget.json under the current directory; skipped when absent
+# Prints the table and appends it to $GITHUB_STEP_SUMMARY when set. A spec over its budget by more than 25%,
+# a spec with no budget or a run over the total budget prints a ::warning:: annotation; it never fails.
 
 REPORT="${1:-/tmp/test-results/results.json}"
+BUDGET="${2:-tests-e2e/e2e-budget.json}"
 
 if [ ! -f "$REPORT" ]; then
     echo "⚠️ No Playwright JSON report at $REPORT; nothing to summarize."
     exit 0
 fi
 
-OUT="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
-
-node - "$REPORT" >> "$OUT" <<'EOF'
+node - "$REPORT" "$BUDGET" "${GITHUB_STEP_SUMMARY:-}" <<'EOF'
 const fs = require('fs');
 const path = require('path');
 
-const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const [reportPath, budgetPath, summaryPath] = process.argv.slice(2);
+const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+const budget = fs.existsSync(budgetPath) ? JSON.parse(fs.readFileSync(budgetPath, 'utf8')) : null;
+const SPEC_TOLERANCE = 1.25;
 const files = new Map();
 const tests = [];
+const warnings = [];
 
 const seconds = (ms) => (ms / 1000).toFixed(1);
 const cell = (text) => String(text).replace(/\|/g, '\\|');
@@ -61,9 +67,23 @@ for (const error of report.errors || []) {
     lines.push(`> ${cell((error.message || '').split('\n')[0])}`, '');
 }
 
-lines.push('| Spec file | Tests | Failed | Skipped | Time (s) |', '| --- | ---: | ---: | ---: | ---: |');
+lines.push('| Spec file | Tests | Failed | Skipped | Time (s) | Budget (s) |', '| --- | ---: | ---: | ---: | ---: | ---: |');
 for (const [file, e] of [...files].sort((a, b) => b[1].duration - a[1].duration)) {
-    lines.push(`| ${cell(file)} | ${e.tests} | ${e.failed} | ${e.skipped} | ${seconds(e.duration)} |`);
+    const allowed = budget && budget.specs ? budget.specs[file] : undefined;
+    lines.push(`| ${cell(file)} | ${e.tests} | ${e.failed} | ${e.skipped} | ${seconds(e.duration)} | ${allowed ?? '—'} |`);
+    if (!budget) {
+        continue;
+    }
+    if (allowed === undefined) {
+        warnings.push(`${file} has no entry in ${budgetPath}; add one from this run's time.`);
+    } else if (e.duration / 1000 > allowed * SPEC_TOLERANCE) {
+        warnings.push(`${file} took ${seconds(e.duration)} s, over its ${allowed} s budget by more than 25%.`);
+    }
+}
+
+// The total applies to a run of the whole suite; a run of a few specs stays under it.
+if (budget && budget.total !== undefined && stats.duration !== undefined && stats.duration / 1000 > budget.total) {
+    warnings.push(`The run took ${seconds(stats.duration)} s, over the ${budget.total} s total budget.`);
 }
 
 const slowest = tests.filter((t) => t.status !== 'skipped').sort((a, b) => b.duration - a.duration).slice(0, 10);
@@ -76,5 +96,16 @@ if (slowest.length) {
     lines.push('', '</details>');
 }
 
-console.log(lines.join('\n') + '\n');
+if (warnings.length) {
+    lines.push('', ...warnings.map((w) => `> ⚠️ ${w}`));
+}
+
+const markdown = lines.join('\n') + '\n';
+console.log(markdown);
+if (summaryPath) {
+    fs.appendFileSync(summaryPath, markdown + '\n');
+}
+for (const warning of warnings) {
+    console.log(`::warning title=E2E budget::${warning}`);
+}
 EOF
