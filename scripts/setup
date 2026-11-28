@@ -45,11 +45,14 @@ if [ -z "$IMAGE_EXISTS" ]; then
         # Log in to Container Registry
         echo "🔐 Logging in to the Container Registry..."
         echo "$CONTAINER_REGISTRY_TOKEN" | docker login "$CONTAINER_REGISTRY" -u "$CONTAINER_REGISTRY_USER" --password-stdin || (echo "❌ Cannot log in to Container Registry" && exit 1)
-        echo "🔍 Checking if image $IMAGE exists in the Container Registry..."
+        echo "🔍 Pulling $IMAGE and MariaDB from their registries..."
 
-        if docker pull $IMAGE > /dev/null 2>&1; then
+        # One pull for every service runs them in parallel; a missing web image is tolerated
+        # because it is built below.
+        docker compose pull --quiet --ignore-pull-failures
+        IMAGE_EXISTS=$(docker images -q $IMAGE)
+        if [ -n "$IMAGE_EXISTS" ]; then
             echo "🐳 Image $IMAGE pulled from the registry."
-            IMAGE_EXISTS=1
         else
             echo "⚠️ Image $IMAGE not found in the Container Registry."
         fi
