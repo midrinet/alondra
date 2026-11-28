@@ -1,0 +1,32 @@
+#!/bin/bash
+# Bring the running stack back to the state scripts/setup left it in, in seconds.
+# Usage: scripts/reset-store [--snapshot]
+#   --snapshot  write the snapshot from the stack's current state (scripts/setup does it at its end)
+. "$(dirname "$(realpath "$0")")/common.sh"
+cd "$BASEDIR" || exit 1
+
+"$SCRIPTS/stack-env" || exit 1
+load_env
+
+# The html volume belongs to this compose project, so every stack keeps its own snapshot.
+SNAPSHOT=/var/www/html/.alondra-store-snapshot.sql
+
+if [ "$1" == "--snapshot" ]; then
+    docker compose exec -T web-alondra wp db export "$SNAPSHOT" --allow-root --quiet \
+        || { echo "❌ Could not write the store snapshot."; exit 1; }
+    echo "📸 Store snapshot saved."
+    exit 0
+fi
+
+if ! docker compose exec -T web-alondra test -f "$SNAPSHOT" 2>/dev/null; then
+    echo "❌ No store snapshot for this stack. Run scripts/setup first."
+    exit 1
+fi
+
+start=$(date +%s)
+docker compose exec -T web-alondra bash -c '
+    wp db import '"$SNAPSHOT"' --allow-root \
+    && wp transient delete --all --allow-root \
+    && wp cache flush --allow-root
+' || { echo "❌ Reset failed."; exit 1; }
+echo "✅ Store reset to its post-setup state in $(($(date +%s) - start)) seconds: database imported, transients and object cache flushed."

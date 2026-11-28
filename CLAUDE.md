@@ -45,6 +45,7 @@ cp .env.sample .env              # first time
 scripts/setup --install          # start containers, install deps, provision, seed the demo store
 scripts/setup                    # start again (reseeds idempotently)
 scripts/teardown                 # remove containers and volumes
+scripts/reset-store              # back to the state scripts/setup left, in seconds (imports its DB snapshot)
 scripts/worktree add <branch>    # linked worktree with copied deps and its own stack
 scripts/stack-env --prune        # after git worktree remove: free the slot, drop that stack
 ```
