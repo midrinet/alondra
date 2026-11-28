@@ -76,7 +76,9 @@ retry=300
 timeout=1
 start=$(date +%s)
 while [ $(($(date +%s) - $start)) -lt $retry ]; do
-    if docker compose exec web-alondra ls /var/www/html/.post-install-complete > /dev/null 2>&1; then
+    # On a provisioned volume the marker exists before a recreated database accepts connections.
+    if docker compose exec web-alondra ls /var/www/html/.post-install-complete > /dev/null 2>&1 \
+        && docker compose exec -T web-alondra wp core is-installed --allow-root > /dev/null 2>&1; then
         docker compose exec -T web-alondra bash -c 'wp plugin is-installed woocommerce-product-bundles --allow-root || wp plugin install /plugins/'"$PB_ZIP"' --allow-root' || echo "⚠️ Could not install WooCommerce Product Bundles."
         # Product Bundles is deliberately left inactive -- this plugin does not price bundles --
         # so the seeder reports the five demo packs as skipped and seeds everything else.
