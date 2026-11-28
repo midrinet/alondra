@@ -1,10 +1,12 @@
+# STACK_NAME gives a linked worktree its own containers and volumes (scripts/stack-env sets it).
+name: ${STACK_NAME:-alondra}
+
 x-env_file: &env_file
   env_file:
     - .env
 
 services:
   web-alondra:
-    container_name: web-alondra
     image: $CONTAINER_REGISTRY/$CONTAINER_REGISTRY_USER/alondra:$WP_VERSION-$PHP_VERSION
     ports:
       # Loopback only: the stack runs admin/admin and unauthenticated helper webhooks.
@@ -22,7 +24,7 @@ services:
   db:
     image: mariadb:$MARIADB_TAG
     ports:
-      - "127.0.0.1:3326:3306"
+      - "127.0.0.1:${DB_HOST_PORT:-3326}:3306"
     <<: *env_file
     volumes:
       - alondra_db:/var/lib/mysql
