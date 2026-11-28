@@ -46,7 +46,11 @@ export default class TieredPricingListingPage extends Page {
     }
 
     async addNew() {
-        await this.locator.addNewButton().click();
+        // The editor binds its buttons on DOMContentLoaded, so a click that lands earlier does nothing.
+        await Promise.all([
+            this.page.waitForURL(/[?&]action=/, { waitUntil: 'domcontentloaded' }),
+            this.locator.addNewButton().click(),
+        ]);
     }
 
     /**
