@@ -87,6 +87,8 @@ while [ $(($(date +%s) - $start)) -lt $retry ]; do
         if [ -n "$home" ] && [ "$home" != "${PUBLIC_URL:-$WP_URL}" ]; then
             echo "⚠️ The site answers at $home, not ${PUBLIC_URL:-$WP_URL}. Run scripts/teardown and scripts/setup to provision it again."
         fi
+        # The state scripts/reset-store returns to; overwritten on every successful setup.
+        "$SCRIPTS/reset-store" --snapshot || exit 1
         seconds=$(($(date +%s) - $start))
         echo "✅ Done in ${seconds} seconds."
         echo "🔗 Access Alondra settings at ${WP_URL}/wp-admin"

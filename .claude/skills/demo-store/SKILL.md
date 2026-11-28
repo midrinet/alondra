@@ -30,6 +30,10 @@ The plugin has fixed per-unit tier prices only, so a group can only serve produc
 - The clear is not optional: `clearData()` runs at the *start* of a spec, so the last spec's group survives the suite holding id 1, and `TieredPricingRepo::get_matching_order_columns()` orders candidates by creation id ascending — a leftover with a lower id outranks the re-seeded demo group on the same product, and the page shows that spec's single tier instead of the seeded ladder.
 - `scripts/setup` reaches the same seeder through `wp eval-file`, a different entry point that clears nothing, so hand-made groups survive a normal setup.
 
+## Resetting to the provisioned state
+
+`scripts/reset-store` replaces teardown + setup between experiments: at its end every successful `scripts/setup` writes a `wp db export` to `/var/www/html/.alondra-store-snapshot.sql` (the stack's own html volume, overwritten each time), and the reset imports it, then deletes transients and flushes the object cache. It restores the database only, not uploads or files, and fails with "run scripts/setup first" when the stack has no snapshot. It does not replace re-provisioning after a change to the image or entrypoint (see below).
+
 ## Baked image and re-provisioning
 
 - **The entrypoint, the demo images and the demo download file are baked into the container image, and `scripts/setup` never refreshes a tag it already holds locally.** It resolves the image with `docker images -q` and uses an existing tag without pulling or rebuilding, so a tag predating a change to `docker/wp-entrypoint.sh` or `docker/demo-store/` keeps provisioning from the old one; neither `scripts/teardown` nor `scripts/setup` fixes it.
