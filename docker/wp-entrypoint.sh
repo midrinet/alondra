@@ -168,7 +168,13 @@ if [ ! -f /var/www/html/.post-install-complete ]; then
 
     wp plugin uninstall --allow-root $(wp plugin list --allow-root --status=inactive --field=name | grep -v -v '_\?\(alondra\|learnpress\)' | tr "\n" " ")
 
-    chown -R www-data:www-data /var/www/html
+    # Bind mounts are the developer's or CI runner's checkouts: chowning them breaks their own
+    # file operations (e.g. a release build running beside the stack), so they are skipped.
+    prune=()
+    while read -r mount; do
+        prune+=(-path "$mount" -prune -o)
+    done < <(awk '$5 ~ "^/var/www/html/" { print $5 }' /proc/self/mountinfo)
+    find /var/www/html "${prune[@]}" -exec chown www-data:www-data {} +
     touch /var/www/html/.post-install-complete
 fi
 echo "✅ Alondra plugin installed and configured."
