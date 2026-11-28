@@ -41,6 +41,29 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # scripts/playwright <suite> runs the specs whose path contains the suite, so a spec no
+      # leg names would never run on CI.
+      - name: Check every spec has a matrix leg
+        run: |
+          suites=$(sed -n "s/^ *suite: \[\(.*\)\]/\1/p" .github/workflows/e2e-tests.yml | tr -d "',")
+          if [ -z "$suites" ]; then
+            echo "::error::Could not read the suite list of the e2e-tests-local matrix."
+            exit 1
+          fi
+          orphaned=0
+          for spec in tests-e2e/specs/*.spec.js; do
+            name=$(basename "$spec")
+            matched=0
+            for suite in $suites; do
+              [[ "$name" == *"$suite"* ]] && matched=1
+            done
+            if [ $matched -eq 0 ]; then
+              echo "::error file=$spec::$name matches no suite in the e2e-tests-local matrix ($(echo $suites))."
+              orphaned=1
+            fi
+          done
+          exit $orphaned
+
       - name: Log in to Container Registry
         uses: docker/login-action@v4
         with:
