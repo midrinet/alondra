@@ -6,6 +6,7 @@
     "cpfonts": "mkdir -p ./assets/font",
     "autoprefix": "postcss assets/css/admin.css --use=autoprefixer --output=assets/css/admin.css && postcss assets/css/admin.css --use=autoprefixer --output=assets/css/admin.css",
     "build": "pnpm run cpfonts && pnpm run rmcss && webpack --mode production --progress && sass --style=compressed --no-source-map ./assets/css/scss:./assets/css/ && pnpm run autoprefix",
+    "lint:e2e": "eslint tests-e2e playwright.config.js eslint.config.js",
     "dev": "pnpm run cpfonts && pnpm run rmcss && webpack --mode development --progress && sass ./assets/css/scss:./assets/css/"
   },
   "author": "MidriNet",
@@ -34,6 +35,9 @@
     "babel-loader": "^10.1.1",
     "css-loader": "^7.1.5",
     "cssnano": "^9.2.2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-playwright": "^2.12.2",
+    "globals": "^17.14.0",
     "postcss": "^8.5.28",
     "postcss-cli": "^12.0.0",
     "postcss-loader": "^8.2.1",

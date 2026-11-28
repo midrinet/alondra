@@ -11,9 +11,11 @@ on:
       - 'composer.lock'
       - 'assets/**'
       - 'webpack.config.js'
-      - 'package-lock.json'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
       - 'tests-e2e/**'
       - 'playwright.config.js'
+      - 'eslint.config.js'
       # Provisioning. The suite only ever sees the store scripts/setup leaves behind, and the
       # entrypoint and the demo product images are baked into the dev image, so docker/ is code
       # under test. dev/demo-theme is the markup the frontend specs read prices from, and
@@ -109,6 +111,10 @@ jobs:
       - name: Install dependencies
         if: steps.pnpm-cache.outputs.cache-hit != 'true'
         run: pnpm install --frozen-lockfile --silent
+
+      # Fixed sleeps, networkidle, force clicks, forced logins and non-retrying assertions.
+      - name: Lint the E2E suite
+        run: pnpm run lint:e2e
 
       - uses: actions/cache@v5
         id: assets-cache

@@ -7,7 +7,7 @@ description: "Use when writing, changing or debugging a Playwright spec or page 
 
 ## Running
 
-The suite needs the stack running (`scripts/setup`) and is slow; prefer PHPUnit for anything it can prove. `scripts/playwright` loads `.env` and runs free's own `node_modules/.bin/playwright test` on the host (Node and `scripts/pnpm install` first). On CI the config adds a JSON report at `/tmp/test-results/results.json` and a 12-minute `globalTimeout`; `scripts/e2e-summary` turns the report into per-spec durations.
+The suite needs the stack running (`scripts/setup`) and is slow; prefer PHPUnit for anything it can prove. `scripts/playwright` loads `.env` and runs free's own `node_modules/.bin/playwright test` on the host (Node and `scripts/pnpm install` first). On CI the config adds a JSON report at `/tmp/test-results/results.json` and a 12-minute `globalTimeout`; `scripts/e2e-summary` turns the report into per-spec durations checked against `tests-e2e/e2e-budget.json` (see Keeping the suite fast).
 
 ```bash
 scripts/playwright                                                     # All specs
@@ -48,6 +48,19 @@ Each linked git worktree runs its own stack, so suites can run in two worktrees 
 - Specs go through page objects, never raw selectors; page objects hold selectors and semantic actions, never assertions.
 - No fixed waits: wait on a selector, a response or a load state.
 - Assert what persists (reload, REST, cart), not only what the UI shows right after an action.
+
+## Keeping the suite fast
+
+CI minutes are scarce and every leg pays provisioning on top of its specs, so a test change must not slow the suite.
+
+- **Data through the API, not the UI.** Create and remove groups, terms and users with the helper webhooks (`AlondraHelper`) or the REST routes; drive a form only when that form is the test's subject.
+- **Log in with `WpAdmin.login()`.** It restores the setup project's session; `force: true` submits the form (seconds per test) and needs a reason in an `eslint-disable` comment.
+- **No fixed waits.** No `waitForTimeout`, `networkidle` or sleeps: web-first assertions (`await expect(locator).toHaveText()`, `expect.poll()`) and `locator.waitFor()`, never `expect(await locator.innerText())`.
+- **Global state is the expensive part.** Activating plugins, flipping the license or re-seeding the store belongs in the spec that already does it; extend that spec before adding one that manages the same state.
+- **A new spec needs a matrix leg** in `e2e-tests.yml` (the guard step fails otherwise) and an entry in `tests-e2e/e2e-budget.json`.
+- **Compare the timings.** After changing tests, read the run's `E2E timings` table (the job summary, or `gh run view --log`) against the budget column; when the change is justified, update `tests-e2e/e2e-budget.json` in the same PR.
+
+Two checks back these rules. `scripts/pnpm run lint:e2e` runs ESLint with `eslint-plugin-playwright` over `tests-e2e/` (`eslint.config.js`: no fixed waits, `networkidle`, `force` options, forced logins or non-retrying assertions); `e2e-tests.yml` runs it in its `node` job. `scripts/e2e-summary [results.json] [budget.json]` prints the timings table and emits a `::warning::` (never a failure) when a spec runs more than 25% over its budget, has no budget, or the whole run exceeds `total`; a single leg only ever meets the per-spec budgets.
 
 ## The catalog contract
 
