@@ -52,6 +52,8 @@ scripts/stack-env --prune        # after git worktree remove: free the slot, dro
 
 WordPress admin at `http://localhost:8080/wp-admin` (admin/admin) on the main checkout; a linked worktree gets its own compose project and ports from `scripts/stack-env`, which `scripts/setup` calls first (`STACK_NAME=alondra-wt<s>`, `WP_HTTP_PORT=8100+10·s`, `DB_HOST_PORT` one above, slots 1–19 in `stack-slots` under the git common dir; see `e2e-playwright`). Ports bind to `127.0.0.1` only, and `docker/apache-deny-repo-files.conf` refuses every dotfile and dot-directory under the plugin mount plus the dev folders: the stack is admin/admin and the helper's webhooks are unauthenticated. Key `.env` vars: `PHP_VERSION`, `WP_VERSION`, `WC_VERSION`, `WP_HTTP_PORT`, `STACK_NAME`, `DB_HOST_PORT`; store identity lives in `docker/Dockerfile` (see `demo-store`). `scripts/composer` runs `ghcr.io/midrinet/composer` pinned by digest (`docker/Dockerfile.composer` only rebuilds it; move the digest after a rebuild) with the host's Composer cache mounted.
 
+WP-CLI in the container runs as `www-data` (`docker compose exec -u www-data web-alondra wp …`, no `--allow-root`), as the entrypoint and every script do: a root-owned file under `wp-content`, such as this month's uploads folder, stops the site itself writing there, and `scripts/setup` fails when it finds one.
+
 ## Build, Test, Quality
 
 ```bash

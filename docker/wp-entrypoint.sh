@@ -19,6 +19,12 @@ store_inputs() {
     done | sha256sum | cut -d ' ' -f 1
 }
 
+# WP-CLI runs as the web server's user: anything it writes as root (this month's uploads folder, a
+# plugin, a log) is a file the site itself can no longer write to.
+wp() {
+    runuser -u www-data -- /usr/local/bin/wp "$@"
+}
+
 get_pkg_and_version() {
     IFS=':' read -r pkg version <<< "$1"
     if [ -n "${version}" ]; then
@@ -31,7 +37,7 @@ get_pkg_and_version() {
 # depends neither on the bind-mounted plugins nor on the site URL beyond `wp core install`.
 provision_store() {
     # Run WordPress installation wizard
-    wp core install --allow-root \
+    wp core install \
     --url="${WP_URL}" \
     --title="${WC_STORE_NAME}" \
     --admin_user="${WP_ADMIN_USER}" \
@@ -41,18 +47,18 @@ provision_store() {
     --skip-email
 
     # Install plugins
-    wp plugin deactivate --allow-root --all
+    wp plugin deactivate --all
 
     if [ -n "${WP_PLUGINS}" ]; then
         IFS=',' read -ra plugins <<< "${WP_PLUGINS}"
         for plugin in "${plugins[@]}"; do
             plugin_version=$(get_pkg_and_version "${plugin}")
-            wp plugin install $plugin_version --activate --allow-root
+            wp plugin install $plugin_version --activate
         done
     fi
 
     # Check if WooCommerce is installed and run the setup script
-    if ! wp plugin is-active --allow-root woocommerce; then
+    if ! wp plugin is-active woocommerce; then
         echo "❌ WooCommerce is not installed"
         exit 1
     fi
@@ -62,52 +68,52 @@ provision_store() {
         IFS=',' read -ra themes <<< "${WP_THEME}"
         for theme in "${themes[@]}"; do
             theme_version=$(get_pkg_and_version "${theme}")
-            wp theme install --allow-root $theme_version --activate
+            wp theme install $theme_version --activate
         done
     fi
 
     # Setup WordPress options
     # blogname is already written by `wp core install --title`; the tagline has no such flag.
-    wp option update --allow-root blogdescription "${WC_STORE_TAGLINE}"
-    wp option update permalink_structure '/%postname%/' --allow-root
+    wp option update blogdescription "${WC_STORE_TAGLINE}"
+    wp option update permalink_structure '/%postname%/'
 
     # Setup WooCommerce options
-    wp option update --allow-root woocommerce_store_address "${WC_STORE_ADDRESS}"
-    wp option update --allow-root woocommerce_store_address_2 "${WC_STORE_ADDRESS_2}"
-    wp option update --allow-root woocommerce_store_city "${WC_STORE_CITY}"
-    wp option update --allow-root woocommerce_default_country "${WC_DEFAULT_COUNTRY}"
-    wp option update --allow-root woocommerce_store_postcode "${WC_STORE_POSTCODE}"
-    wp option update --allow-root woocommerce_currency "${WC_CURRENCY}"
-    wp option update --allow-root woocommerce_currency_pos "${WC_CURRENCY_POSITION}"
-    wp option update --allow-root woocommerce_price_thousand_sep "${WC_PRICE_THOUSAND_SEPARATOR}"
-    wp option update --allow-root woocommerce_price_decimal_sep "${WC_PRICE_DECIMAL_SEPARATOR}"
+    wp option update woocommerce_store_address "${WC_STORE_ADDRESS}"
+    wp option update woocommerce_store_address_2 "${WC_STORE_ADDRESS_2}"
+    wp option update woocommerce_store_city "${WC_STORE_CITY}"
+    wp option update woocommerce_default_country "${WC_DEFAULT_COUNTRY}"
+    wp option update woocommerce_store_postcode "${WC_STORE_POSTCODE}"
+    wp option update woocommerce_currency "${WC_CURRENCY}"
+    wp option update woocommerce_currency_pos "${WC_CURRENCY_POSITION}"
+    wp option update woocommerce_price_thousand_sep "${WC_PRICE_THOUSAND_SEPARATOR}"
+    wp option update woocommerce_price_decimal_sep "${WC_PRICE_DECIMAL_SEPARATOR}"
     # WooCommerce takes both unit defaults from its US locale table whatever the store country is,
     # so a Madrid shop renders lbs and inches on every product page until these are written.
-    wp option update --allow-root woocommerce_weight_unit "${WC_WEIGHT_UNIT}"
-    wp option update --allow-root woocommerce_dimension_unit "${WC_DIMENSION_UNIT}"
+    wp option update woocommerce_weight_unit "${WC_WEIGHT_UNIT}"
+    wp option update woocommerce_dimension_unit "${WC_DIMENSION_UNIT}"
 
     # WC_Install adds both of these as 'yes'. store_pages_only is inert while coming_soon is
     # 'no', but it is the mode the site-visibility screen still shows as the stored sub-choice.
-    wp option update --allow-root woocommerce_coming_soon no
-    wp option update --allow-root woocommerce_store_pages_only no
+    wp option update woocommerce_coming_soon no
+    wp option update woocommerce_store_pages_only no
 
-    wp wc shipping_zone_method create 0 --method_id="${WC_SHIPPING_ZONE_METHOD_ID}" --settings="${WC_SHIPPING_ZONE_METHOD_SETTINGS}" --user=admin --allow-root
+    wp wc shipping_zone_method create 0 --method_id="${WC_SHIPPING_ZONE_METHOD_ID}" --settings="${WC_SHIPPING_ZONE_METHOD_SETTINGS}" --user=admin
 }
 
 save_snapshot() {
     mkdir -p "$SNAPSHOT_DIR" || exit 1
-    wp db export --allow-root "$SNAPSHOT_DIR/store.sql" || exit 1
+    wp db export - > "$SNAPSHOT_DIR/store.sql" || exit 1
     cp -a wp-content "$SNAPSHOT_DIR/" || exit 1
     store_inputs > "$SNAPSHOT_DIR/inputs"
 }
 
 restore_store() {
     cp -a "$SNAPSHOT_DIR/wp-content/." wp-content/ || exit 1
-    wp db import --allow-root "$SNAPSHOT_DIR/store.sql" || exit 1
+    wp db import "$SNAPSHOT_DIR/store.sql" || exit 1
     # --all-tables: WooCommerce's own tables are not registered with $wpdb.
-    wp search-replace --allow-root --all-tables --report-changed-only "$SNAPSHOT_URL" "$WP_URL" || exit 1
+    wp search-replace --all-tables --report-changed-only "$SNAPSHOT_URL" "$WP_URL" || exit 1
     # The same URL inside JSON values (WooCommerce's cached block script data), slashes escaped.
-    wp search-replace --allow-root --all-tables --report-changed-only "${SNAPSHOT_URL//\//\\/}" "${WP_URL//\//\\/}" || exit 1
+    wp search-replace --all-tables --report-changed-only "${SNAPSHOT_URL//\//\\/}" "${WP_URL//\//\\/}" || exit 1
 }
 
 # Check if need to install WordPress
@@ -159,14 +165,14 @@ if [ ! -f /var/www/html/.post-install-complete ]; then
 
     # Last, so it supersedes whatever WP_THEME activated. Its parent, twentytwentyfive,
     # ships with core, and demo-theme itself is bind-mounted from dev/demo-theme/.
-    wp theme activate --allow-root demo-theme
+    wp theme activate demo-theme
 
-    wp plugin activate --allow-root alondra
-    wp plugin is-active --allow-root alondra || { echo "❌ alondra failed to activate (missing vendor/ or fatal during bootstrap)"; exit 1; }
-    wp plugin activate --allow-root alondra-helper
+    wp plugin activate alondra
+    wp plugin is-active alondra || { echo "❌ alondra failed to activate (missing vendor/ or fatal during bootstrap)"; exit 1; }
+    wp plugin activate alondra-helper
     # TODO: Add default settings for Alondra plugin
 
-    wp plugin uninstall --allow-root $(wp plugin list --allow-root --status=inactive --field=name | grep -v -v '_\?\(alondra\|learnpress\)' | tr "\n" " ")
+    wp plugin uninstall $(wp plugin list --status=inactive --field=name | grep -v -v '_\?\(alondra\|learnpress\)' | tr "\n" " ")
 
     # Bind mounts are the developer's or CI runner's checkouts: chowning them breaks their own
     # file operations (e.g. a release build running beside the stack), so they are skipped.

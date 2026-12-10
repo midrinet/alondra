@@ -7,6 +7,12 @@ cd "$BASEDIR" || exit 1
 "$SCRIPTS/stack-env" || exit 1
 load_env
 
+# As the site's own user, never root: a folder WP-CLI creates (this month's uploads, a plugin)
+# must stay writable by the web server.
+wp() {
+    docker compose exec -T -u www-data web-alondra wp "$@"
+}
+
 # Variables
 install=0  # Valor por defecto
 
@@ -78,19 +84,35 @@ start=$(date +%s)
 while [ $(($(date +%s) - $start)) -lt $retry ]; do
     # On a provisioned volume the marker exists before a recreated database accepts connections.
     if docker compose exec web-alondra ls /var/www/html/.post-install-complete > /dev/null 2>&1 \
-        && docker compose exec -T web-alondra wp core is-installed --allow-root > /dev/null 2>&1; then
-        docker compose exec -T web-alondra bash -c 'wp plugin is-installed woocommerce-product-bundles --allow-root || wp plugin install /plugins/'"$PB_ZIP"' --allow-root' || echo "⚠️ Could not install WooCommerce Product Bundles."
+        && wp core is-installed > /dev/null 2>&1; then
+        wp plugin is-installed woocommerce-product-bundles || wp plugin install "/plugins/$PB_ZIP" || echo "⚠️ Could not install WooCommerce Product Bundles."
         # Product Bundles is deliberately left inactive -- this plugin does not price bundles --
         # so the seeder reports the five demo packs as skipped and seeds everything else.
         # Fatal rather than a warning: a half-seeded catalog is a broken store that looks provisioned.
-        docker compose exec -T web-alondra wp eval-file wp-content/plugins/alondra-helper/demo-store/seed.php --allow-root || { echo "❌ Could not seed the demo store catalog."; exit 1; }
+        wp eval-file wp-content/plugins/alondra-helper/demo-store/seed.php || { echo "❌ Could not seed the demo store catalog."; exit 1; }
         # The URL is fixed at first boot, so a port changed since then leaves the site on the old one.
-        home=$(docker compose exec -T web-alondra wp option get home --allow-root 2>/dev/null | tr -d '\r')
+        home=$(wp option get home 2>/dev/null | tr -d '\r')
         if [ -n "$home" ] && [ "$home" != "${PUBLIC_URL:-$WP_URL}" ]; then
             echo "⚠️ The site answers at $home, not ${PUBLIC_URL:-$WP_URL}. Run scripts/teardown and scripts/setup to provision it again."
         fi
         # The state scripts/reset-store returns to; overwritten on every successful setup.
         "$SCRIPTS/reset-store" --snapshot || exit 1
+        # The site writes as www-data, so a root-owned file in wp-content (this month's uploads folder,
+        # say) breaks its uploads. The bind-mounted checkouts are the host's and are left out.
+        root_owned=$(docker compose exec -T web-alondra bash -s <<'EOF'
+prune=()
+while read -r mount; do
+    prune+=(-path "$mount" -prune -o)
+done < <(awk '$5 ~ "^/var/www/html/" { print $5 }' /proc/self/mountinfo)
+find /var/www/html/wp-content "${prune[@]}" -user root -print | head -n 5
+EOF
+)
+        if [ -n "$root_owned" ]; then
+            echo "❌ root owns files in the store, which the site cannot write to:"
+            echo "$root_owned"
+            echo "Run scripts/teardown and scripts/setup to provision it again."
+            exit 1
+        fi
         seconds=$(($(date +%s) - $start))
         echo "✅ Done in ${seconds} seconds."
         echo "🔗 Access Alondra settings at ${WP_URL}/wp-admin"

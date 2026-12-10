@@ -241,7 +241,7 @@ jobs:
 
       - name: DB dump on failure
         if: failure()
-        run: docker compose exec -T web-alondra wp db export - --allow-root > /tmp/db-dump.sql
+        run: docker compose exec -T -u www-data web-alondra wp db export - > /tmp/db-dump.sql
 
       - name: Upload test results
         uses: actions/upload-artifact@v6
