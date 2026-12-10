@@ -49,6 +49,12 @@ RUN curl -fsSL -o /usr/local/bin/wp "https://github.com/wp-cli/wp-cli/releases/d
     echo "${WP_CLI_SHA512}  /usr/local/bin/wp" | sha512sum -c - && \
     chmod +x /usr/local/bin/wp
 
+# WP-CLI 3 runs install and update commands as a faked admin request (its default 'auto' context),
+# so admin_init fires: the Freemius SDK redirects there for a minute after an activation, and its
+# exit() ends the command with status 0 before it does anything. The system config keeps 2.x's
+# 'cli' context; --context=auto still opts a single call in.
+RUN mkdir -p /etc/wp-cli && echo 'context: cli' > /etc/wp-cli/config.yml
+
 # A string rewrite, so it needs none of the files copied below.
 RUN sed -i 's/exec "$@"/\/usr\/local\/bin\/wp-entrypoint.sh \&\& exec "$@"/g' /usr/local/bin/docker-entrypoint.sh
 
