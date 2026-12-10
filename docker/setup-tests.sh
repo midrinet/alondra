@@ -17,7 +17,13 @@ rm -rf "${PLUGIN:?}/.circleci" "${PLUGIN:?}/bin" "${PLUGIN:?}/tests/test-sample.
 runuser -u www-data -- wp scaffold plugin-tests alondra --dir="$SCAFFOLD" --force
 
 # Add WooCommerce, and rerun the SDK's start.php: PHPUnit's early vendor/autoload.php ran it before ABSPATH existed.
-sed -i '/require dirname( dirname( __FILE__ ) ) . \x27\/alondra.php\x27;/c\require \x27load-wc.php\x27;\nrequire dirname( dirname( __FILE__ ) ) . \x27/vendor/freemius/wordpress-sdk/start.php\x27;\nrequire dirname( dirname( __FILE__ ) ) . \x27/alondra.php\x27;' "$SCAFFOLD/tests/bootstrap.php"
+# WP-CLI 3 writes the plugin's path as dirname( __DIR__ ), earlier releases as dirname( dirname( __FILE__ ) ).
+sed -E -i 's#^\s*require dirname\( (dirname\( __FILE__ \)|__DIR__) \) \. \x27/alondra\.php\x27;#require \x27load-wc.php\x27;\nrequire dirname( __DIR__ ) . \x27/vendor/freemius/wordpress-sdk/start.php\x27;\nrequire dirname( __DIR__ ) . \x27/alondra.php\x27;#' "$SCAFFOLD/tests/bootstrap.php"
+if ! grep -q "load-wc.php" "$SCAFFOLD/tests/bootstrap.php"; then
+    echo "❌ The scaffolded tests/bootstrap.php has no line loading alondra.php to rewrite."
+    rm -rf "$SCAFFOLD"
+    exit 1
+fi
 cp "$SCAFFOLD/tests/bootstrap.php" "$PLUGIN/tests/bootstrap.php"
 chown "$OWNER" "$PLUGIN/tests/bootstrap.php"
 
