@@ -98,19 +98,22 @@ while [ $(($(date +%s) - $start)) -lt $retry ]; do
         # The state scripts/reset-store returns to; overwritten on every successful setup.
         "$SCRIPTS/reset-store" --snapshot || exit 1
         # The site writes as www-data, so a root-owned file in wp-content (this month's uploads folder,
-        # say) breaks its uploads. The bind-mounted checkouts are the host's and are left out.
+        # say) breaks its uploads. The bind-mounted checkouts are the host's and are left out. Only the
+        # topmost root-owned paths are listed, so the list stays short and feeds a chown -R as is.
         root_owned=$(docker compose exec -T web-alondra bash -s <<'EOF'
 prune=()
 while read -r mount; do
     prune+=(-path "$mount" -prune -o)
 done < <(awk '$5 ~ "^/var/www/html/" { print $5 }' /proc/self/mountinfo)
-find /var/www/html/wp-content "${prune[@]}" -user root -print | head -n 5
+find /var/www/html/wp-content "${prune[@]}" -user root -prune -print
 EOF
-)
+) || { echo "❌ Could not check who owns the store's files."; exit 1; }
         if [ -n "$root_owned" ]; then
             echo "❌ root owns files in the store, which the site cannot write to:"
             echo "$root_owned"
-            echo "Run scripts/teardown and scripts/setup to provision it again."
+            echo "Hand them to the site's user, keeping the store's data:"
+            echo "  docker compose exec web-alondra chown -R www-data:www-data" $root_owned
+            echo "or run scripts/teardown and scripts/setup to provision it again."
             exit 1
         fi
         seconds=$(($(date +%s) - $start))
