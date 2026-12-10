@@ -41,10 +41,13 @@ RUN apt-get update && apt-get install -y \
     netcat-openbsd && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Install WP-CLI
-RUN curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar && \
-    chmod +x wp-cli.phar && \
-    mv wp-cli.phar /usr/local/bin/wp
+# Install WP-CLI, pinned: a new major changes what `wp scaffold plugin-tests` writes, which
+# setup-tests.sh rewrites. Move both values together (the hash is the release's .phar.sha512).
+ARG WP_CLI_VERSION=3.0.1
+ARG WP_CLI_SHA512=1483f4d6e463633adf961044b8dee3d231e74a5b44351cc37705ae42d48314262bd8f026218347211fab8b515d270f678d9665b97359de90c050403c70b6b66d
+RUN curl -fsSL -o /usr/local/bin/wp "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar" && \
+    echo "${WP_CLI_SHA512}  /usr/local/bin/wp" | sha512sum -c - && \
+    chmod +x /usr/local/bin/wp
 
 # A string rewrite, so it needs none of the files copied below.
 RUN sed -i 's/exec "$@"/\/usr\/local\/bin\/wp-entrypoint.sh \&\& exec "$@"/g' /usr/local/bin/docker-entrypoint.sh

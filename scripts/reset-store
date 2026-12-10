@@ -11,8 +11,14 @@ load_env
 # The html volume belongs to this compose project, so every stack keeps its own snapshot.
 SNAPSHOT=/var/www/html/.alondra-store-snapshot.sql
 
+# As the site's own user, never root, so nothing WP-CLI writes is out of the site's reach.
+in_store() {
+    docker compose exec -T -u www-data web-alondra "$@"
+}
+
 if [ "$1" == "--snapshot" ]; then
-    docker compose exec -T web-alondra wp db export "$SNAPSHOT" --allow-root --quiet \
+    # Through a rename, which also replaces a snapshot an older setup left owned by root.
+    in_store bash -c "wp db export '$SNAPSHOT.tmp' --quiet && mv -f '$SNAPSHOT.tmp' '$SNAPSHOT' || { rm -f '$SNAPSHOT.tmp'; exit 1; }" \
         || { echo "❌ Could not write the store snapshot."; exit 1; }
     echo "📸 Store snapshot saved."
     exit 0
@@ -24,9 +30,9 @@ if ! docker compose exec -T web-alondra test -f "$SNAPSHOT" 2>/dev/null; then
 fi
 
 start=$(date +%s)
-docker compose exec -T web-alondra bash -c '
-    wp db import '"$SNAPSHOT"' --allow-root \
-    && wp transient delete --all --allow-root \
-    && wp cache flush --allow-root
+in_store bash -c '
+    wp db import '"$SNAPSHOT"' \
+    && wp transient delete --all \
+    && wp cache flush
 ' || { echo "❌ Reset failed."; exit 1; }
 echo "✅ Store reset to its post-setup state in $(($(date +%s) - start)) seconds: database imported, transients and object cache flushed."
