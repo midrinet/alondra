@@ -37,6 +37,9 @@ class ViewParityTest extends WP_UnitTestCase {
 
 	private const NOTICE_DISMISSIBLE = '<div id="message" class="notice notice-warning is-dismissible"><p>Saved <strong>ok</strong> x</p></div>';
 
+	// WordPress 7.2's wp_kses() runs on the HTML API, which removes a disallowed script with its text.
+	private const NOTICE_DISMISSIBLE_HTML_API_KSES = '<div id="message" class="notice notice-warning is-dismissible"><p>Saved <strong>ok</strong></p></div>';
+
 	private const NOTICE_PLAIN = '<div id="message" class="notice notice-&quot;error "><p>Plain</p></div>';
 
 	private const TABLE_CLICKABLE = "\n"
@@ -269,7 +272,10 @@ class ViewParityTest extends WP_UnitTestCase {
 	public function test_notice() {
 		$view = new NoticeView();
 
-		$this->assertSame( $this->normalize( self::NOTICE_DISMISSIBLE ), $this->normalize( $view->render( 'Saved <strong>ok</strong> <script>x</script>', 'notice-warning', true ) ) );
+		$this->assertContains(
+			$this->normalize( $view->render( 'Saved <strong>ok</strong> <script>x</script>', 'notice-warning', true ) ),
+			[ $this->normalize( self::NOTICE_DISMISSIBLE ), $this->normalize( self::NOTICE_DISMISSIBLE_HTML_API_KSES ) ]
+		);
 		$this->assertSame( $this->normalize( self::NOTICE_PLAIN ), $this->normalize( $view->render( 'Plain', 'notice-"error', false ) ) );
 	}
 
