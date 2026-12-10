@@ -18,7 +18,7 @@ in_store() {
 
 if [ "$1" == "--snapshot" ]; then
     # Through a rename, which also replaces a snapshot an older setup left owned by root.
-    in_store bash -c "wp db export '$SNAPSHOT.tmp' --quiet && mv -f '$SNAPSHOT.tmp' '$SNAPSHOT'" \
+    in_store bash -c "wp db export '$SNAPSHOT.tmp' --quiet && mv -f '$SNAPSHOT.tmp' '$SNAPSHOT' || { rm -f '$SNAPSHOT.tmp'; exit 1; }" \
         || { echo "❌ Could not write the store snapshot."; exit 1; }
     echo "📸 Store snapshot saved."
     exit 0

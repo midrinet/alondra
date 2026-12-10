@@ -102,7 +102,11 @@ provision_store() {
 
 save_snapshot() {
     mkdir -p "$SNAPSHOT_DIR" || exit 1
-    wp db export - > "$SNAPSHOT_DIR/store.sql" || exit 1
+    # Through a file www-data can write, then moved into the root-owned snapshot folder.
+    local dump
+    dump="$(runuser -u www-data -- mktemp)" || exit 1
+    wp db export "$dump" || exit 1
+    mv "$dump" "$SNAPSHOT_DIR/store.sql" || exit 1
     cp -a wp-content "$SNAPSHOT_DIR/" || exit 1
     store_inputs > "$SNAPSHOT_DIR/inputs"
 }
