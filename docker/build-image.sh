@@ -19,7 +19,7 @@ set +o allexport
 # Parse arguments:
 # --push: Push the image to the registry
 # --wp=VERSION: Supported versions are 6.4.3...
-# --php=VERSION: Supported versions are 7.4, 8.1, 8.2, 8.3, 8.4
+# --php=VERSION: Supported versions are 7.4, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6
 while [[ "$#" -gt 0 ]]; do
     if [ "$1" == "--push" ]; then
         PUSH=1

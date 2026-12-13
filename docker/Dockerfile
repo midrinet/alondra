@@ -25,8 +25,23 @@ RUN chmod +x /usr/local/bin/toggle-xdebug
 # Setup XDEBUG and PHP configuration.
 # opcache.revalidate_freq is 0 rather than the default 2: a host edit would otherwise
 # serve stale bytecode for up to two seconds, which reads as an unrelated flake.
-RUN pecl install xdebug && docker-php-ext-enable xdebug \
-    && toggle-xdebug --mode=off \
+# XDebug is installed only where pecl exists and has a release for this PHP: a brand-new PHP
+# can precede its XDebug release, and the image is then built without it (toggle-xdebug says so).
+# Only pecl's "no release for this PHP" answers skip it; any other failure (network, compile) fails the build.
+# "No releases available" is not one of them: pecl prints it as well when the channel is unreachable.
+RUN if ! command -v pecl > /dev/null; then \
+        echo "pecl is not available: building without XDebug"; \
+    elif pecl install xdebug > /tmp/pecl-xdebug.log 2>&1; then \
+        cat /tmp/pecl-xdebug.log; \
+        docker-php-ext-enable xdebug && toggle-xdebug --mode=off; \
+    elif grep -qE 'requires PHP \(version|Failed to download pecl/xdebug within preferred state' /tmp/pecl-xdebug.log; then \
+        cat /tmp/pecl-xdebug.log; \
+        echo "PECL has no XDebug release for PHP ${PHP_VERSION}: building without it"; \
+    else \
+        cat /tmp/pecl-xdebug.log; \
+        exit 1; \
+    fi \
+    && rm -f /tmp/pecl-xdebug.log \
     && echo "memory_limit = 256M" > /usr/local/etc/php/conf.d/docker-php-woocommerce.ini \
     && echo "upload_max_filesize = 64M" >> /usr/local/etc/php/conf.d/docker-php-woocommerce.ini \
     && echo "post_max_size = 64M" >> /usr/local/etc/php/conf.d/docker-php-woocommerce.ini \

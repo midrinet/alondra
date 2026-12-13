@@ -23,7 +23,7 @@ Guidance for AI coding agents working in this repository.
 
 **Alondra** is a WordPress plugin for tiered pricing and quantity discounts in WooCommerce, published on WordPress.org. The repository root is the plugin. It carries the Freemius SDK as a free, directory-compliant parent product that add-ons (such as Alondra Plus) attach to; it ships no locked or switched-off paid code, only extension points.
 
-- **PHP** 7.4+ (checked against 7.4–8.3), **WordPress** 6.8+, **WooCommerce** 10.4+
+- **PHP** 7.4+ (checked against 7.4 and 8.0–8.6), **WordPress** 6.8+, **WooCommerce** 10.4+
 - **Namespace** `Midrinet\Alondra`, **text domain** `alondra`, REST namespace `alondra/v1`
 
 ## Repository Layout
@@ -76,9 +76,9 @@ The wrappers run inside Docker except Playwright's runner. Remove a `node_module
 
 ## Git Hooks and CI
 
-`scripts/install-git-hooks` once after cloning; the hooks are shared by every worktree and lint and test the one they run in. pre-commit (staged PHP): PHPCBF → PHPCS → syntax 7.4–8.3 → PHPStan when a file is outside `dev/`. pre-push: full PHPUnit. post-merge/post-checkout: reminds to reinstall deps when a lock file changed.
+`scripts/install-git-hooks` once after cloning; the hooks are shared by every worktree and lint and test the one they run in. pre-commit (staged PHP): PHPCBF → PHPCS → syntax 7.4 and 8.0–8.6 → PHPStan when a file is outside `dev/`. pre-push: full PHPUnit. post-merge/post-checkout: reminds to reinstall deps when a lock file changed.
 
-`.github/workflows/`, on pull requests into `main` unless noted: `unit-tests.yml` (WP 6.8/WC 10.4.4, WP 7.1/WC 11.0.1, a Product Bundles leg, and WP 7.1/WC 11.2.0), `e2e-tests.yml` (legs `001`, `002`, `003`, `005`, each on its own runner), `php-qa.yml` (on push: syntax, PHPCS, PHPStan, `composer dump-autoload --strict-psr`), `build-release.yml` (build → e2e-dist → deploy to WordPress.org, see `release`), `build-docker-image.yml` (republishes the dev image).
+`.github/workflows/`, on pull requests into `main` unless noted: `unit-tests.yml` (WP 6.8/WC 10.4.4, WP 7.1/WC 11.0.1, a Product Bundles leg, and WP 7.2/WC 11.3.2 on PHP 8.6, the others on 8.3), `e2e-tests.yml` (legs `001`, `002`, `003`, `005`, each on its own runner), `php-qa.yml` (on push: syntax, PHPCS, PHPStan, `composer dump-autoload --strict-psr`), `build-release.yml` (build → e2e-dist → deploy to WordPress.org, see `release`), `build-docker-image.yml` (republishes the dev image).
 
 ## Architecture
 

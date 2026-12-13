@@ -29,7 +29,7 @@ Prefer a PHPUnit test whenever it can prove the change: E2E is slow (minutes per
 scripts/phpcs [files]            # PHPCS over the repo root, dev/helper and dev/demo-theme
 scripts/phpcbf [files]           # Auto-fix
 scripts/phpstan                  # Level 9 on alondra.php, uninstall.php, src/
-scripts/php-syntax-check [--php=8.3]   # php -l, default PHP 7.4 (hooks check 7.4–8.3)
+scripts/php-syntax-check [--php=8.6]   # php -l, default PHP 7.4 (hooks check 7.4 and 8.0–8.6)
 
 docker compose exec -T web-alondra /usr/local/bin/setup-tests.sh   # once per container (and after a recreate)
 docker compose exec -T web-alondra /usr/local/bin/run-tests.sh     # full PHPUnit suite
@@ -47,7 +47,7 @@ Add `-e ALONDRA_LOAD_PB=1` to the PHPUnit `exec` to load WooCommerce Product Bun
 - `.phpcs.xml.dist`: PHPCompatibility 7.4+, WordPress and WooCommerce-Core standards; under `src/` WooCommerce's file rules apply (`Squiz.Classes.ClassFileName`), so a PascalCase file must declare the class it is named after; `[]` arrays only; `deactivate_plugins`/`activate_plugin` forbidden everywhere.
 - `scripts/phpcs` and `scripts/phpcbf` share `scripts/lib/phpcs-run.sh`, which rewrites host paths to container paths and passes `--basepath=/var/www/html` so PHPCBF can write fixes back.
 - CI's `php-qa.yml` also runs `composer dump-autoload --strict-psr`, which fails when a class's path does not match its FQCN.
-- The git hooks run the same gates: pre-commit PHPCBF → PHPCS → syntax 7.4–8.3 → PHPStan (when a staged PHP file is outside `dev/`); pre-push the full PHPUnit suite.
+- The git hooks run the same gates: pre-commit PHPCBF → PHPCS → syntax 7.4 and 8.0–8.6 → PHPStan (when a staged PHP file is outside `dev/`); pre-push the full PHPUnit suite.
 
 ## When something fails
 

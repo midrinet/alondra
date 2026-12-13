@@ -8,11 +8,11 @@ on:
       wp:
         description: 'WordPress version to build (base image tag wordpress:<wp>-php<php>)'
         required: false
-        default: '7.1'
+        default: '7.2'
       php:
         description: 'PHP version to build'
         required: false
-        default: '8.3'
+        default: '8.6'
       wc:
         description: 'WooCommerce version the store snapshot is built for (empty: .env.sample''s WC_VERSION)'
         required: false
@@ -50,7 +50,7 @@ jobs:
           WP: ${{ inputs.wp }}
           PHP: ${{ inputs.php }}
           WC: ${{ inputs.wc }}
-        # A push republishes every tag the unit and E2E legs pull: the .env.sample default and 6.8.
+        # A push republishes every tag the unit and E2E legs pull: the .env.sample default, 6.8 and 7.1.
         # Each tag carries a store snapshot for the WooCommerce version in .env; a leg on another
         # version provisions from wordpress.org as before.
         run: |
@@ -61,5 +61,8 @@ jobs:
             docker/build-image.sh --push
             # The unit-tests.yml leg on 6.8 runs WooCommerce 10.4.4; newer releases need WordPress 7.0.
             sed -i "s/^WC_VERSION=.*/WC_VERSION=10.4.4/" .env
-            docker/build-image.sh --push --wp=6.8
+            # 6.8 and 7.1 have no base image for the newest PHP, so they keep 8.3.
+            docker/build-image.sh --push --wp=6.8 --php=8.3
+            sed -i "s/^WC_VERSION=.*/WC_VERSION=11.0.1/" .env
+            docker/build-image.sh --push --wp=7.1 --php=8.3
           fi

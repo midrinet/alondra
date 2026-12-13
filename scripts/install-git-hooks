@@ -44,9 +44,7 @@ if [ ${#STAGED_PHP[@]} -gt 0 ]; then
 fi
 
 if [ ${#STAGED_PHP[@]} -gt 0 ]; then
-    # Uncomment PHP 8.4 and 8.5 when the DI package is migrated
-    # PHP_VERSIONS=(7.4 8.0 8.1 8.2 8.3 8.4 8.5)
-    PHP_VERSIONS=(7.4 8.0 8.1 8.2 8.3)
+    PHP_VERSIONS=(7.4 8.0 8.1 8.2 8.3 8.4 8.5 8.6)
     for version in "${PHP_VERSIONS[@]}"; do
         echo "Checking PHP $version syntax compatibility..."
         if ! "$REPO_ROOT/scripts/php-syntax-check" --php="$version"; then

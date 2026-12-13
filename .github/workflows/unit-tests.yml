@@ -39,18 +39,24 @@ jobs:
         # The first two straddle the 6.9 dbDelta change. The third repeats the second with
         # Product Bundles loaded; the other two staying without it is what proves the plugin
         # still works when it is absent, so do not set the flag everywhere.
+        # Each leg names its PHP: the base image wordpress:<wp>-php<php> has to exist, and 6.8
+        # has none for the newest PHP.
         include:
           - wp: '6.8'
             wc: '10.4.4'
+            php: '8.3'
             pb: ''
           - wp: '7.1'
             wc: '11.0.1'
+            php: '8.3'
             pb: ''
           - wp: '7.1'
             wc: '11.0.1'
+            php: '8.3'
             pb: '1'
-          - wp: '7.1'
-            wc: '11.2.0'
+          - wp: '7.2'
+            wc: '11.3.2'
+            php: '8.6'
             pb: ''
 
     steps:
@@ -92,10 +98,12 @@ jobs:
         env:
           WP: ${{ matrix.wp }}
           WC: ${{ matrix.wc }}
+          PHP: ${{ matrix.php }}
           EVENT: ${{ github.event_name }}
         run: |
           cp .env.sample .env
           sed -i "s/^WP_VERSION=.*/WP_VERSION=$WP/" .env
+          sed -i "s/^PHP_VERSION=.*/PHP_VERSION=$PHP/" .env
           sed -i "s/^WC_VERSION=.*/WC_VERSION=$WC/" .env
           # A published <wp>-<php> tag carries the provisioning of the commit that published it.
           # A PR that changes docker/ builds its own, as do a manual run and a tag not published
