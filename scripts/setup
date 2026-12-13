@@ -52,25 +52,22 @@ if [ -z "$IMAGE_EXISTS" ]; then
     if [ -n "$CONTAINER_REGISTRY_TOKEN" ]; then
         # Log in to Container Registry
         echo "🔐 Logging in to the Container Registry..."
-        echo "$CONTAINER_REGISTRY_TOKEN" | docker login "$CONTAINER_REGISTRY" -u "$CONTAINER_REGISTRY_USER" --password-stdin || (echo "❌ Cannot log in to Container Registry" && exit 1)
-        echo "🔍 Pulling $IMAGE and MariaDB from their registries..."
-
-        # One pull for every service runs them in parallel; a missing web image is tolerated
-        # because it is built below.
-        docker compose pull --quiet --ignore-pull-failures
-        IMAGE_EXISTS=$(docker images -q $IMAGE)
-        if [ -n "$IMAGE_EXISTS" ]; then
-            echo "🐳 Image $IMAGE pulled from the registry."
-        else
-            echo "⚠️ Image $IMAGE not found in the Container Registry."
-        fi
+        echo "$CONTAINER_REGISTRY_TOKEN" | docker login "$CONTAINER_REGISTRY" -u "$CONTAINER_REGISTRY_USER" --password-stdin || { echo "❌ Cannot log in to Container Registry"; exit 1; }
     else
-        echo "⚠️ CONTAINER_REGISTRY_TOKEN is not set. Skipping check for existing image in the Container Registry."
+        echo "⚠️ CONTAINER_REGISTRY_TOKEN is not set. Trying an anonymous pull."
     fi
-    
-    if [ -z "$IMAGE_EXISTS" ]; then
+    echo "🔍 Pulling $IMAGE and MariaDB from their registries..."
+
+    # One pull for every service runs them in parallel; a missing web image is tolerated
+    # because it is built below.
+    docker compose pull --quiet --ignore-pull-failures
+    IMAGE_EXISTS=$(docker images -q $IMAGE)
+    if [ -n "$IMAGE_EXISTS" ]; then
+        echo "🐳 Image $IMAGE pulled from the registry."
+    else
+        echo "⚠️ Image $IMAGE could not be pulled from the Container Registry."
         echo "🐳 Image $IMAGE will be built now..."
-        "$DOCKERDIR/build-image.sh" --wp=$WP_VERSION --php=$PHP_VERSION || (echo "❌ Docker image build failed" && exit 1)
+        "$DOCKERDIR/build-image.sh" --wp=$WP_VERSION --php=$PHP_VERSION || { echo "❌ Docker image build failed"; exit 1; }
     fi
 fi
 

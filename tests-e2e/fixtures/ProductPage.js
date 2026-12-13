@@ -3,6 +3,12 @@ import { parsePrice } from './utils';
 export default class ProductPage {
 
     /**
+     * The main single-product price block: the price blocks outside a product collection item (related products
+     * render in li.wc-block-product). WooCommerce 11.3 no longer prints data-is-descendent-of-single-product-template.
+     */
+    static MAIN_PRICE_BLOCK = '.wp-block-woocommerce-product-price:not(.wc-block-product .wp-block-woocommerce-product-price)';
+
+    /**
      * @param {import('@playwright/test').Page} page
      */
     constructor(page) {
@@ -52,7 +58,7 @@ export default class ProductPage {
         // Scope to the single-product price block; .last() yields the current price
         // (the sale price when on sale, otherwise the only amount).
         const text = await this.page
-            .locator('.wp-block-woocommerce-product-price[data-is-descendent-of-single-product-template="true"] .woocommerce-Price-amount')
+            .locator(`${ProductPage.MAIN_PRICE_BLOCK} .woocommerce-Price-amount`)
             .last().innerText();
         return parsePrice(text);
     }
@@ -204,7 +210,7 @@ export default class ProductPage {
     /** All amounts shown in the single-product price block, as numbers. */
     async getPriceAmounts() {
         const texts = await this.page
-            .locator('.wp-block-woocommerce-product-price[data-is-descendent-of-single-product-template="true"] .woocommerce-Price-amount')
+            .locator(`${ProductPage.MAIN_PRICE_BLOCK} .woocommerce-Price-amount`)
             .allInnerTexts();
         return texts.map(parsePrice);
     }

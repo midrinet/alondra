@@ -2,6 +2,12 @@
 # XDebug configuration file.
 CONFIG_FILE="/usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini"
 
+# An image built for a PHP that PECL has no Xdebug release for has no extension to configure.
+if ! php -r 'exit( extension_loaded( "xdebug" ) || is_file( ini_get( "extension_dir" ) . "/xdebug.so" ) ? 0 : 1 );'; then
+    echo "ℹ️ Xdebug is not installed in this image"
+    exit 0
+fi
+
 rm -f "$CONFIG_FILE"
 touch "$CONFIG_FILE" && echo "zend_extension=xdebug" >> "$CONFIG_FILE"
 
