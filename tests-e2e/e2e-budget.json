@@ -1,7 +1,7 @@
 {
-  "total": 210,
+  "total": 216,
   "specs": {
-    "001-tiered-pricing-admin.spec.js": 90,
+    "001-tiered-pricing-admin.spec.js": 96,
     "002-settings.spec.js": 20,
     "003-plugin-management.spec.js": 16,
     "005-tiered-pricing-frontend.spec.js": 52,
