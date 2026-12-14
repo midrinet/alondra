@@ -10,8 +10,6 @@ import { TierRepeater } from './components/TierRepeater';
 import { RuleRepeater } from './components/RuleRepeater';
 import { TieredPricingDto } from './dto/TieredPricingDto';
 
-(function ($) {
-
     document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.alondra-tab').forEach(tab => {
             tab.addEventListener('click', () => {
@@ -334,4 +332,3 @@ import { TieredPricingDto } from './dto/TieredPricingDto';
             }
         }
     });
-})(jQuery);

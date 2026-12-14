@@ -94,6 +94,20 @@ class AssetControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Both scripts declare jQuery, so WordPress prints it before them.
+	 */
+	public function testScriptsDependOnJquery() {
+		$this->get_instance()->enqueue_admin( 'edit.php' );
+		$this->get_instance()->enqueue_front();
+
+		foreach ( [ AssetController::HANDLE_ADMIN, AssetController::HANDLE_FRONT ] as $handle ) {
+			$script = wp_scripts()->query( $handle );
+			$this->assertInstanceOf( \_WP_Dependency::class, $script );
+			$this->assertContains( 'jquery', $script->deps, $handle );
+		}
+	}
+
+	/**
 	 * Without the highlight preference the highlight colors fall back to the
 	 * regular ones, so the active row is not visually distinct.
 	 *
