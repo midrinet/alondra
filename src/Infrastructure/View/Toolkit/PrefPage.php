@@ -229,6 +229,10 @@ class PrefPage {
 	 * @since 1.0.0
 	 */
 	public function register_menu(): void {
+		if ( ! $this->menu_slug ) {
+			return;
+		}
+
 		if ( empty( $this->parent_slug ) ) {
 			add_menu_page( $this->page_title, $this->menu_title, $this->capability, $this->menu_slug, [ $this, 'output_settings_page' ], $this->icon_url );
 		} else {

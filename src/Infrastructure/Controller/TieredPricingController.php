@@ -878,7 +878,7 @@ class TieredPricingController extends Controller {
 		 *   rules?: array<array{id?: scalar, tags?: int[], categories?: int[], products?: int[], users?: int[], roles?: string[]}>
 		 * } $data
 		 */
-		$data   = json_decode( $request->get_body(), true, 512, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+		$data   = json_decode( (string) $request->get_body(), true, 512, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
 		$id     = isset( $data['id'] ) ? (int) $data['id'] : 0;
 		$stored = $id > 0 ? $this->get_tiered_pricing_service()->get( $id ) : null;
 
