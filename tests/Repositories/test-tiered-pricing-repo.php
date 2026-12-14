@@ -367,7 +367,9 @@ class TieredPricingRepoTest extends WP_UnitTestCase {
 	 */
 	private function repo_key( TieredPricingRepo $repo, $method, ...$args ) {
 		$reflection = new \ReflectionMethod( TieredPricingRepo::class, $method );
-		$reflection->setAccessible( true );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$reflection->setAccessible( true );
+		}
 		return $reflection->invoke( $repo, ...$args );
 	}
 
