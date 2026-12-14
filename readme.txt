@@ -160,6 +160,7 @@ Our test suites and code quality configuration are development tools rather than
 * Fixed: The prices table no longer shows some round discounts one point lower, such as "(9% off)" for a tier at 10% off.
 * Fixed: Searching for products, categories, tags or users in the pricing group editor now works on sites that use plain permalinks.
 * Fixed: The plugin's scripts now tell WordPress they need jQuery, so the prices table follows the chosen variation even on sites that load jQuery late or only on request.
+* Fixed: The highlighted tier in the prices table now follows the quantity while you type, without waiting for you to leave the field.
 
 The full changelog is at [alondra.midri.net/changelog](https://alondra.midri.net/changelog).
 
