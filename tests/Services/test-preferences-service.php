@@ -354,7 +354,9 @@ class PreferencesServiceTest extends WP_UnitTestCase {
 	 */
 	private function set_resolved_preference( PreferencesService $prefs, $key, $value ) {
 		$property = new \ReflectionProperty( PreferencesService::class, 'preferences' );
-		$property->setAccessible( true );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$property->setAccessible( true );
+		}
 		$property->setValue( $prefs, [ get_current_blog_id() => [ $key => $value ] ] );
 	}
 

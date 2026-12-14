@@ -206,10 +206,14 @@ class PreferencesControllerTest extends WP_UnitTestCase {
 
 		$page   = $controller->register_settings_page( [] )[0];
 		$footer = new \ReflectionProperty( PrefPage::class, 'footer' );
-		$footer->setAccessible( true );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$footer->setAccessible( true );
+		}
 		$this->assertSame( [ $controller, 'show_footer' ], $footer->getValue( $page ) );
 		$titlebar = new \ReflectionProperty( PrefPage::class, 'titlebar_options' );
-		$titlebar->setAccessible( true );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$titlebar->setAccessible( true );
+		}
 		$this->assertNull( $titlebar->getValue( $page ) );
 	}
 
@@ -488,7 +492,9 @@ class PreferencesControllerTest extends WP_UnitTestCase {
 
 		$this->assertCount( 2, $components );
 		$header = new \ReflectionProperty( PrefPage::class, 'header' );
-		$header->setAccessible( true );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$header->setAccessible( true );
+		}
 		foreach ( $components as $page ) {
 			$this->assertInstanceOf( PrefPage::class, $page );
 			ob_start();

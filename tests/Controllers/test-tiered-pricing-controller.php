@@ -808,7 +808,9 @@ class TieredPricingControllerTest extends WP_UnitTestCase {
 		$request->set_body( (string) wp_json_encode( $payload ) );
 
 		$method = new \ReflectionMethod( TieredPricingController::class, 'create_from_request' );
-		$method->setAccessible( true );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$method->setAccessible( true );
+		}
 
 		$this->install_container( $container );
 
