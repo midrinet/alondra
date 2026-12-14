@@ -115,8 +115,8 @@ export default class AlondraHelper {
     }
 
     /**
-     * Switch the permalink structure and flush the rewrite rules. Always switch
-     * back to 'postname' afterwards: the rest of the suite expects pretty URLs.
+     * Switch the permalink structure; the next request rebuilds the rewrite rules.
+     * Always switch back to 'postname' afterwards: the rest of the suite expects pretty URLs.
      *
      * @param {'plain'|'postname'} structure
      */

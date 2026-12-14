@@ -35,6 +35,6 @@ class SetPermalinkStructureTask extends Task {
 
 		global $wp_rewrite;
 		$wp_rewrite->set_permalink_structure( self::STRUCTURES[ $structure ] );
-		flush_rewrite_rules();
+		delete_option( 'rewrite_rules' );
 	}
 }
