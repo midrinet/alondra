@@ -15,6 +15,7 @@ export class PricingOptions {
             this.#onQuantityChange();
             this.input.addEventListener('change', this.#onQuantityChange);
             this.input.addEventListener('focusout', this.#onQuantityChange);
+            this.input.addEventListener('input', this.#onQuantityChange);
         }
         this.#options().forEach(option => option.addEventListener('click', this.#onOptionClick));
     }
