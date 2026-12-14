@@ -1,0 +1,25 @@
+meta {
+  name: Set Permalink Structure
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/?alondra-webhook=set_permalink_structure&structure=plain
+  body: none
+  auth: none
+}
+
+params:query {
+  structure: plain
+}
+
+docs {
+  Switches the permalink structure and flushes the rewrite rules. Used to test the
+  plugin under plain permalinks, where REST URLs look like /?rest_route=/...
+
+  Params (query, required):
+  - structure: "plain" (empty structure) or "postname" (/%postname%/)
+
+  Always switch back to "postname" afterwards: the store serves pretty URLs.
+}

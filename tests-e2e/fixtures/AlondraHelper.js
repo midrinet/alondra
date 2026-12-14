@@ -19,7 +19,8 @@ export default class AlondraHelper {
             REMOVE_PLUGIN_COPY: 'remove_plugin_copy',
             PLUGIN_STATUS: 'plugin_status',
             ACTIVATE_PLUGIN: 'activate_plugin',
-            SEED_DEMO_STORE: 'seed_demo_store'
+            SEED_DEMO_STORE: 'seed_demo_store',
+            SET_PERMALINK_STRUCTURE: 'set_permalink_structure'
         };
     }
 
@@ -110,6 +111,18 @@ export default class AlondraHelper {
         await this.executeWebhook(this.webhooks.SET_USER_ROLES, [
             { name: 'user_id', value: userId },
             { name: 'roles', value: JSON.stringify(roles) }
+        ]);
+    }
+
+    /**
+     * Switch the permalink structure and flush the rewrite rules. Always switch
+     * back to 'postname' afterwards: the rest of the suite expects pretty URLs.
+     *
+     * @param {'plain'|'postname'} structure
+     */
+    async setPermalinkStructure(structure) {
+        await this.executeWebhook(this.webhooks.SET_PERMALINK_STRUCTURE, [
+            { name: 'structure', value: structure }
         ]);
     }
 

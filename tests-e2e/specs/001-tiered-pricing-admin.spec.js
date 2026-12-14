@@ -1,7 +1,7 @@
 import { error } from 'console';
 import CartPage from '../fixtures/CartPage';
 import { test, expect } from '../fixtures/test';
-import { ON_SALE, CHILD_A, VARIATION, TAG, CATEGORIES, PROFILES } from '../fixtures/catalog';
+import { ON_SALE, CHILD_A, VARIATION, TAG, CATEGORIES, PROFILES, OTHER_USER } from '../fixtures/catalog';
 
 test.describe('Tiered Pricing', () => {
 
@@ -227,6 +227,39 @@ test.describe('Tiered Pricing', () => {
     expect((await repeatedSearch).url()).not.toBe(firstProductUrl);
 
     console.log('✅ Autocomplete searches carried a cache-busting param and never repeated a URL');
+  });
+
+  /**
+   * Test: under plain permalinks REST URLs carry `?rest_route=`, so a search
+   * URL built by appending `?search=` would break. Each rule selector must still
+   * offer its result. /%postname%/ is restored even when an assertion fails.
+   */
+  test('Rule selectors return results under plain permalinks', async ({ tieredPricingListingPage, tieredPricingPage }) => {
+    const helper = tieredPricingListingPage.helper;
+    const rules = tieredPricingPage.locator.rules;
+
+    await helper.setPermalinkStructure('plain');
+    try {
+      await tieredPricingListingPage.goto();
+      await tieredPricingListingPage.addNew();
+      await rules.addRowButton().click(tieredPricingPage.options);
+
+      await rules.products(0).fill(ON_SALE.search);
+      await expect(rules.productsDropdownOpt(0, ON_SALE.id)).toBeVisible(tieredPricingPage.options);
+
+      await rules.categories(0).fill(CATEGORIES.parent);
+      await expect(rules.categoriesDropdownOpt(0, CATEGORIES.parent)).toBeVisible(tieredPricingPage.options);
+
+      await rules.tags(0).fill(TAG);
+      await expect(rules.tagsDropdownOpt(0, TAG)).toBeVisible(tieredPricingPage.options);
+
+      await rules.users(0).fill(OTHER_USER);
+      await expect(rules.usersDropdownOpt(0, OTHER_USER)).toBeVisible(tieredPricingPage.options);
+    } finally {
+      await helper.setPermalinkStructure('postname');
+    }
+
+    console.log('✅ Product, category, tag and user selectors returned results under plain permalinks');
   });
 
   /**

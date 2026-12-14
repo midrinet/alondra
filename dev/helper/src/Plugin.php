@@ -16,6 +16,7 @@ use Midrinet\Alondra\Helper\Task\PluginStatusTask;
 use Midrinet\Alondra\Helper\Task\ProvisionPluginCopyTask;
 use Midrinet\Alondra\Helper\Task\RemovePluginCopyTask;
 use Midrinet\Alondra\Helper\Task\SeedDemoStoreTask;
+use Midrinet\Alondra\Helper\Task\SetPermalinkStructureTask;
 use Midrinet\Alondra\Helper\Task\SetProductCategoriesTask;
 use Midrinet\Alondra\Helper\Task\SetProductTagsTask;
 use Midrinet\Alondra\Helper\Task\SetUserRolesTask;
@@ -70,6 +71,7 @@ class Plugin {
 				'plugin_status'                   => PluginStatusTask::class,
 				'activate_plugin'                 => ActivatePluginTask::class,
 				'seed_demo_store'                 => SeedDemoStoreTask::class,
+				'set_permalink_structure'         => SetPermalinkStructureTask::class,
 			]
 		);
 
