@@ -1,10 +1,11 @@
 import { Repeater } from "./Repeater";
 import TomSelect from 'tom-select';
+import { restUrl } from '../utils/restUrl';
 
 // Unique query param defeats a proxy/CDN that caches by URL and ignores Cache-Control.
 // The counter matters: two searches can share a millisecond, and a repeated URL is a cache hit.
 let noCacheSeq = 0;
-const noCacheParam = () => `&_=${Date.now()}${noCacheSeq++}`;
+const noCacheParam = () => `${Date.now()}${noCacheSeq++}`;
 
 /**
  * Repeater component.
@@ -30,33 +31,32 @@ export class RuleRepeater extends Repeater {
 
         const loadProduct = async function (query, callback) {
             if (readonly) return;
-            const exclude = this.items.length ? `&ignore=${encodeURIComponent(this.items.join(','))}` : '';
-            // debugger
-            const response = await fetch(`${alondra.api.root}${alondra.api.namespace}/tiered-pricing/product/?search=${encodeURIComponent(query)}${exclude}${noCacheParam()}`, fetchConfig);
+            const ignore = this.items.length ? this.items.join(',') : null;
+            const response = await fetch(restUrl(`${alondra.api.namespace}/tiered-pricing/product/`, { search: query, ignore, _: noCacheParam() }), fetchConfig);
             const data = await response.json();
             callback(data);
         };
 
         const loadCategory = async function (query, callback) {
             if (readonly) return;
-            const exclude = this.items.length ? `&exclude=${encodeURIComponent(this.items.join(','))}` : '';
-            const response = await fetch(`${alondra.api.root}wc/v2/products/categories?search=${encodeURIComponent(query)}&per_page=3&_fields=id,name${exclude}${noCacheParam()}`, fetchConfig);
+            const exclude = this.items.length ? this.items.join(',') : null;
+            const response = await fetch(restUrl('wc/v2/products/categories', { search: query, per_page: 3, _fields: 'id,name', exclude, _: noCacheParam() }), fetchConfig);
             const data = await response.json();
             callback(data);
         };
 
         const loadTag = async function (query, callback) {
             if (readonly) return;
-            const exclude = this.items.length ? `&exclude=${encodeURIComponent(this.items.join(','))}` : '';
-            const response = await fetch(`${alondra.api.root}wc/v2/products/tags?search=${encodeURIComponent(query)}&per_page=3&_fields=id,name${exclude}${noCacheParam()}`, fetchConfig);
+            const exclude = this.items.length ? this.items.join(',') : null;
+            const response = await fetch(restUrl('wc/v2/products/tags', { search: query, per_page: 3, _fields: 'id,name', exclude, _: noCacheParam() }), fetchConfig);
             const data = await response.json();
             callback(data);
         };
 
         const loadUser = async function (query, callback) {
             if (readonly) return;
-            const exclude = this.items.length ? `&exclude=${encodeURIComponent(this.items.join(','))}` : '';
-            const response = await fetch(`${alondra.api.root}wp/v2/users?search=${encodeURIComponent(query)}&per_page=3${exclude}${noCacheParam()}`, fetchConfig);
+            const exclude = this.items.length ? this.items.join(',') : null;
+            const response = await fetch(restUrl('wp/v2/users', { search: query, per_page: 3, exclude, _: noCacheParam() }), fetchConfig);
             const data = await response.json();
             callback(data);
         };

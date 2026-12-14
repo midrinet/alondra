@@ -158,6 +158,7 @@ Our test suites and code quality configuration are development tools rather than
 * Fixed: Searching for products, categories, tags or users in the pricing group editor now finds names containing & or #.
 * Fixed: A category, tag or user already picked in a pricing rule no longer shows up again in that field's search results.
 * Fixed: The prices table no longer shows some round discounts one point lower, such as "(9% off)" for a tier at 10% off.
+* Fixed: Searching for products, categories, tags or users in the pricing group editor now works on sites that use plain permalinks.
 * Fixed: The plugin's scripts now tell WordPress they need jQuery, so the prices table follows the chosen variation even on sites that load jQuery late or only on request.
 
 The full changelog is at [alondra.midri.net/changelog](https://alondra.midri.net/changelog).
