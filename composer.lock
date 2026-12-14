@@ -4,15 +4,21 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "942e68de47121282076bb35208a47685",
+    "content-hash": "e1109ade28cc88a27e6661f5eb1283a8",
     "packages": [
         {
             "name": "freemius/wordpress-sdk",
             "version": "2.13.5",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Freemius/wordpress-sdk.git",
+                "reference": "0875c4ee3c941572f44d60cb2a687c54295db3d7"
+            },
             "dist": {
-                "type": "path",
-                "url": "lib/freemius-wordpress-sdk",
-                "reference": "59ef9f3fc15399a151a8d090c6cae9f14010bb50"
+                "type": "zip",
+                "url": "https://api.github.com/repos/Freemius/wordpress-sdk/zipball/0875c4ee3c941572f44d60cb2a687c54295db3d7",
+                "reference": "0875c4ee3c941572f44d60cb2a687c54295db3d7",
+                "shasum": ""
             },
             "require": {
                 "php": ">=5.6"
@@ -32,22 +38,7 @@
                     "start.php"
                 ]
             },
-            "scripts": {
-                "phpcs": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "phpcs -p -s --colors"
-                ],
-                "phpcs:ci": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "phpcs --standard=phpcompat.xml -p -s --colors"
-                ],
-                "phpstan": [
-                    "./vendor/bin/phpstan analyse phpstan.neon --memory-limit 2G"
-                ],
-                "phpstan:log": [
-                    "./vendor/bin/phpstan analyse -c phpstan.neon --memory-limit 2G > error-phpstan.xml"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "GPL-3.0-only"
             ],
@@ -62,10 +53,11 @@
                 "wordpress-plugin",
                 "wordpress-theme"
             ],
-            "transport-options": {
-                "symlink": false,
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/Freemius/wordpress-sdk/issues",
+                "source": "https://github.com/Freemius/wordpress-sdk/tree/2.13.5"
+            },
+            "time": "2026-10-22T12:00:44+00:00"
         }
     ],
     "packages-dev": [

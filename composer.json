@@ -21,27 +21,6 @@
             "szepeviktor/phpstan-wordpress": true
         }
     },
-    "repositories": [
-        {
-            "type": "composer",
-            "url": "https://repo.packagist.org",
-            "canonical": false
-        },
-        {
-            "type": "path",
-            "url": "lib/freemius-wordpress-sdk",
-            "canonical": false,
-            "options": {
-                "symlink": false,
-                "versions": {
-                    "freemius/wordpress-sdk": "2.13.5"
-                }
-            }
-        },
-        {
-            "packagist.org": false
-        }
-    ],
     "autoload": {
         "psr-4": {
             "Midrinet\\Alondra\\": "src/"
