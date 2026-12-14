@@ -26,11 +26,9 @@ Creates `release/alondra-<version>-<commit>.zip`.
 - **The Freemius init never carries `wp_org_gatekeeper`.** WordPress.org rejects an upload containing it; it belongs only in premium code Freemius processes. `tests/test-hook-surface.php` bans it.
 - **Free has no paid plans of its own.** `has_paid_plans` and `has_premium_version` are false and `show_trial` is filtered off; `PreferencesController::remove_license_link()` drops Freemius' "Activate License" row link (key `activate-license alondra`), which still appears on opted-in sites because product 10153's plans in the Freemius dashboard are the old 1.x paid line. `tests/test-hook-surface.php` pins the flags.
 
-## The Freemius SDK from `lib/`
+## The Freemius SDK
 
-`freemius/wordpress-sdk` resolves from `lib/freemius-wordpress-sdk/`, an exact copy of the SDK release, through a path repository listed after Packagist. Both entries are `canonical: false`, so Composer weighs every version: a higher one on Packagist wins, and on an equal version Packagist wins because it comes first. The path repository's `versions` option gives the copy its version (the SDK's `composer.json` has none), and `symlink: false` mirrors it into `vendor/`, so the ZIP ships a real copy; `lib/` itself is in `.distignore` and excluded from PHPCS and the syntax check. While it is in use, the shipped `composer.json` and `composer.lock` name `lib/` as the SDK's source: the ZIP still works and `composer install` in it does nothing because `vendor/` ships; only rebuilding `vendor/` from scratch needs `lib/`, and that ends when the SDK moves back to Packagist.
-
-Once Packagist has the version in `lib/` or a higher one, run `scripts/composer update freemius/wordpress-sdk` so the lock points at Packagist, then delete `lib/`, the path repository, the `packagist.org: false` entry with the explicit Packagist one, and the `lib` exclusions. When updating the SDK in `lib/` before that, change `versions` with it.
+`freemius/wordpress-sdk` is a normal Composer dependency from Packagist, locked in `composer.lock` and installed into `vendor/freemius/wordpress-sdk/`, which the ZIP ships. `alondra.php` loads it through `vendor/autoload.php`. To move to a newer SDK, run `scripts/composer update freemius/wordpress-sdk` and bump the constraint in `composer.json` when the new version is outside it.
 
 ## Verify like a reviewer
 
