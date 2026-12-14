@@ -62,7 +62,7 @@ class AssetController extends Controller {
 	 */
 	public function enqueue_admin( $hook_suffix = '' ) {
 		wp_register_style( self::HANDLE_ADMIN, "{$this->get_assets_dir_url()}/css/admin.css", [], $this->plugin_info()->get_plugin_version() );
-		wp_register_script( self::HANDLE_ADMIN, "{$this->get_assets_dir_url()}/js/admin.js", [], $this->plugin_info()->get_plugin_version(), true );
+		wp_register_script( self::HANDLE_ADMIN, "{$this->get_assets_dir_url()}/js/admin.js", [ 'jquery' ], $this->plugin_info()->get_plugin_version(), true );
 
 		if ( false === strpos( (string) $hook_suffix, $this->plugin_info()->get_plugin_slug() ) ) {
 			return;
@@ -126,7 +126,7 @@ class AssetController extends Controller {
 			wp_add_inline_style( self::HANDLE_FRONT, ":root{--alondra-color: $color; --alondra-bg-color: $bg;--alondra-bd-color: $bd;--alondra-h-color: $h_color; --alondra-h-bg-color: $h_bg;--alondra-h-bd-color: $h_bd;}" );
 		}
 
-		wp_register_script( self::HANDLE_FRONT, "{$this->get_assets_dir_url()}/js/front.js", [], $this->plugin_info()->get_plugin_version(), true );
+		wp_register_script( self::HANDLE_FRONT, "{$this->get_assets_dir_url()}/js/front.js", [ 'jquery' ], $this->plugin_info()->get_plugin_version(), true );
 		$l10n = [
 			'is_clickable_class'    => self::IS_CLICKABLE_CLASS,
 			'option_class'          => self::OPTION_CLASS,
