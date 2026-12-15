@@ -36,5 +36,11 @@ class SetPermalinkStructureTask extends Task {
 		global $wp_rewrite;
 		$wp_rewrite->set_permalink_structure( self::STRUCTURES[ $structure ] );
 		delete_option( 'rewrite_rules' );
+
+		// A hard flush while plain (WooCommerce queues one) empties .htaccess, so going back to
+		// /%postname%/ alone leaves every pretty URL a 404: write it for the new structure.
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/misc.php';
+		save_mod_rewrite_rules();
 	}
 }
