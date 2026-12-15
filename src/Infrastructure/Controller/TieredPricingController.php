@@ -1202,12 +1202,7 @@ class TieredPricingController extends Controller {
 	 * @return string The HTML as string or NULL if tiers are not enabled
 	 */
 	protected function tiers_html( $product ) {
-		$tiers = $this->get_tiered_pricing_service()->get_tiers( 
-			(int) $product->get_id(), 
-			(int) get_current_user_id(), 
-			(float) $product->get_price(), 
-			(float) $product->get_regular_price() 
-		);
+		$tiers = $this->get_tiered_pricing_service()->get_display_tiers( $product, (int) get_current_user_id() );
 
 		! wp_style_is( AssetController::HANDLE_FRONT ) && wp_enqueue_style( AssetController::HANDLE_FRONT );
 		! wp_script_is( AssetController::HANDLE_FRONT ) && wp_enqueue_script( AssetController::HANDLE_FRONT );

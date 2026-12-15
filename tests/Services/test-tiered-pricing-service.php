@@ -321,4 +321,125 @@ class TieredPricingServiceTest extends WP_UnitTestCase {
 		$this->assertSame( 55.0, $service->get_tiered_price( 1, 3, 0, 55.0 ) );
 		$this->assertSame( [], $service->get_tiers( 1, 0, 55.0 ) );
 	}
+
+	/**
+	 * Run $callback with a 10% tax, prices entered as $entered and shown as $shown.
+	 *
+	 * @param string   $entered `yes` when prices are entered with tax.
+	 * @param string   $shown   `incl` or `excl`.
+	 * @param callable $callback Receives a product priced 100 as entered.
+	 * @return void
+	 */
+	private function with_tax_display( string $entered, string $shown, callable $callback ) {
+		$names = [ 'woocommerce_calc_taxes', 'woocommerce_prices_include_tax', 'woocommerce_tax_display_shop' ];
+		$old   = array_map( 'get_option', $names );
+		update_option( 'woocommerce_calc_taxes', 'yes' );
+		update_option( 'woocommerce_prices_include_tax', $entered );
+		update_option( 'woocommerce_tax_display_shop', $shown );
+		$rate_id = \WC_Tax::_insert_tax_rate(
+			[
+				'tax_rate_country'  => '',
+				'tax_rate'          => '10.0000',
+				'tax_rate_name'     => 'Tax',
+				'tax_rate_priority' => 1,
+				'tax_rate_order'    => 1,
+				'tax_rate_class'    => '',
+			]
+		);
+		try {
+			$product = new \WC_Product_Simple();
+			$product->set_regular_price( '100' );
+			$product->save();
+			$callback( $product );
+		} finally {
+			\WC_Tax::_delete_tax_rate( $rate_id );
+			foreach ( $names as $i => $name ) {
+				false === $old[ $i ] ? delete_option( $name ) : update_option( $name, $old[ $i ] );
+			}
+		}
+	}
+
+	/**
+	 * Prices entered without tax and shown with it: the table adds the tax to each tier and to the struck price.
+	 */
+	public function test_display_tiers_follow_the_shop_tax_display() {
+		$service = $this->make_service( new Tier( 1, 1, 1, Tier::MAX_UNITS, true, 80 ) );
+		$this->with_tax_display(
+			'no',
+			'incl',
+			function ( $product ) use ( $service ) {
+				$tiers = $service->get_display_tiers( $product, 0 );
+				$this->assertEqualsWithDelta( 88.0, $tiers[0]->price, 0.001 );
+				$this->assertEqualsWithDelta( 110.0, $tiers[0]->regular_price, 0.001 );
+			}
+		);
+	}
+
+	/**
+	 * Prices entered with tax and shown without it: the table takes the tax off.
+	 */
+	public function test_display_tiers_drop_the_tax_when_shown_without_it() {
+		$service = $this->make_service( new Tier( 1, 1, 1, Tier::MAX_UNITS, true, 88 ) );
+		$this->with_tax_display(
+			'yes',
+			'excl',
+			function ( $product ) use ( $service ) {
+				$this->assertEqualsWithDelta( 80.0, $service->get_display_tiers( $product, 0 )[0]->price, 0.001 );
+			}
+		);
+	}
+
+	/**
+	 * The display conversion never reaches the cart: the line price stays the stored tier price.
+	 */
+	public function test_cart_price_ignores_the_tax_display() {
+		$service = $this->make_service( new Tier( 1, 1, 1, Tier::MAX_UNITS, true, 80 ) );
+		$this->with_tax_display(
+			'no',
+			'incl',
+			function () use ( $service ) {
+				$this->assertSame( 80.0, $service->get_tiered_price( 1, 3, 0, 100.0 ) );
+			}
+		);
+	}
+
+	/**
+	 * The replaced main price shows the tier as the table does, never the stored number under a taxed table.
+	 */
+	public function test_replaced_price_follows_the_shop_tax_display() {
+		update_option( PreferencesService::PREF_OPTION, [ PreferencesService::PREF_OVERWRITE_PRODUCT_PRICE => true ] );
+		$service = $this->make_service( new Tier( 1, 1, 1, Tier::MAX_UNITS, true, 80 ) );
+		$this->with_tax_display(
+			'no',
+			'incl',
+			function ( $product ) use ( $service ) {
+				$this->assertSame( wc_price( 88.0 ), $service->get_price( '', $product, 0 ) );
+			}
+		);
+	}
+
+	/**
+	 * The replaced variable range shows each tier in the shop's display, not the stored number.
+	 */
+	public function test_replaced_variable_price_follows_the_shop_tax_display() {
+		update_option( PreferencesService::PREF_OPTION, [ PreferencesService::PREF_OVERWRITE_PRODUCT_PRICE => true ] );
+		$service = $this->make_service( new Tier( 1, 1, 1, Tier::MAX_UNITS, true, 80 ) );
+		$this->with_tax_display(
+			'no',
+			'incl',
+			function () use ( $service ) {
+				$parent = new \WC_Product_Variable();
+				$parent->save();
+				$variation = new \WC_Product_Variation();
+				$variation->set_parent_id( $parent->get_id() );
+				$variation->set_regular_price( '100' );
+				$variation->save();
+				\WC_Product_Variable::sync( $parent->get_id() );
+				$variable = wc_get_product( $parent->get_id() );
+
+				$this->assertInstanceOf( \WC_Product_Variable::class, $variable );
+				$this->assertSame( wc_price( 88.0 ), $service->get_variable_price( '', $variable, 0 ) );
+			}
+		);
+	}
 }

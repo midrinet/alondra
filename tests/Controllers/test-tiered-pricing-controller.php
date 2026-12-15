@@ -569,7 +569,7 @@ class TieredPricingControllerTest extends WP_UnitTestCase {
 		$service = $this->createStub( TieredPricingService::class );
 		$service->method( 'get_price' )->willReturn( self::REWRITTEN_PRICE );
 		$service->method( 'get_variable_price' )->willReturn( self::REWRITTEN_PRICE );
-		$service->method( 'get_tiers' )->willReturn( [] );
+		$service->method( 'get_display_tiers' )->willReturn( [] );
 
 		$preferences = $this->createStub( PreferencesService::class );
 
