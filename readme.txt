@@ -4,10 +4,10 @@ Contributors: midrinet
 Donate link: https://ko-fi.com/midrinet
 Tags: tiered pricing, quantity discount, bulk discount, wholesale, woocommerce, dynamic pricing, wholesale pricing, role based pricing, b2b, volume discount, bulk pricing, category discount
 Requires at least: 6.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 2.0.0
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,21 +143,8 @@ Our test suites and code quality configuration are development tools rather than
 
 == Changelog ==
 
-= 2.0.0 =
-* Added: A Settings link on the plugin's row in the plugins list.
-* Added: A settings page in *Settings* > *Alondra*, where you choose where the prices table shows, how it behaves, whether prices are cached and whether uninstalling deletes your pricing, with the version, the changelog, help, Ko-fi and a rating link at hand in its footer.
-* Changed: A pricing rule that lists both categories and tags now needs the product to match one of each. A rule that lists both products, categories or tags and users or roles now needs both sides to match. A rule that fills in only one side works as before.
-* Changed: "Get Alondra Plus", on the plugin's screens and its row in the plugins list, opens the Alondra Plus checkout.
-* Changed: Updated the Freemius SDK to 2.13.5.
-* Changed: Tested with WooCommerce 11.2.
-* Removed: The plugin's own Upgrade menu item and link.
-* Removed: The code snippets that adjusted the plugin's defaults or deleted your pricing on uninstall no longer do anything. Whatever a site set through them is carried into the plugin's settings once, when it updates, so move any later change there.
-* Fixed: Activating Alondra while Alondra 1.x is still active no longer breaks the site. Alondra now waits, with a notice asking you to deactivate Alondra 1.x first.
-* Fixed: A percentage tier saved by a paid version no longer charges its number as a price when Alondra Plus is not active; the product keeps its regular price for that range.
-* Fixed: Searching for products in the pricing group editor no longer fails when a product has no SKU.
-* Fixed: Searching for products, categories, tags or users in the pricing group editor now finds names containing & or #.
-* Fixed: A category, tag or user already picked in a pricing rule no longer shows up again in that field's search results.
-* Fixed: The prices table no longer shows some round discounts one point lower, such as "(9% off)" for a tier at 10% off.
+= 2.1.0 =
+* Changed: Tested with WordPress 7.2 and WooCommerce 11.3.
 * Fixed: Searching for products, categories, tags or users in the pricing group editor now works on sites that use plain permalinks.
 * Fixed: The plugin's scripts now tell WordPress they need jQuery, so the prices table follows the chosen variation even on sites that load jQuery late or only on request.
 * Fixed: The highlighted tier in the prices table now follows the quantity while you type, without waiting for you to leave the field.
@@ -167,5 +154,5 @@ The full changelog is at [alondra.midri.net/changelog](https://alondra.midri.net
 
 == Upgrade Notice ==
 
-= 2.0.0 =
-Your settings and pricing groups are kept. Rules that list both products or terms and users or roles now need both to match. Percentage prices, priorities, extra layouts, live prices and bundle pricing are provided by the separate Alondra Plus add-on.
+= 2.1.0 =
+Your settings and pricing groups are kept.
