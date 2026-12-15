@@ -17,7 +17,7 @@ The directory's parser honours exactly nine, and silently ignores anything else:
 
 There is no header for a paid version, a pro link, or a support URL. Do not invent one.
 
-`Stable tag`, `Requires at least`, `Requires PHP` and `Tested up to` must match `alondra.php` exactly. A `Tested up to` below the current WordPress release is reported by Plugin Check as an **error**, not a warning, so it has to be raised and actually exercised before every submission.
+`Stable tag`, `Requires at least` and `Requires PHP` must match `alondra.php` exactly. `Tested up to` lives only here: Plugin Check (2.2.0 and later) reports it in the plugin header as the error `plugin_header_tested_up_to_not_allowed`. A `Tested up to` below the current WordPress release is reported by Plugin Check as an **error**, not a warning, so it has to be raised and actually exercised before every submission.
 
 ## Sections and limits
 

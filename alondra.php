@@ -21,7 +21,6 @@
  * Text Domain:       alondra
  * Requires PHP:      7.4
  * Requires at least: 6.8
- * Tested up to:      7.2
  * WC requires at least: 10.4.0
  * WC tested up to:   11.3.2
  * Requires Plugins:  woocommerce

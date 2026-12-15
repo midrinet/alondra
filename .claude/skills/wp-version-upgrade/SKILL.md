@@ -18,7 +18,7 @@ docker compose exec --user www-data web-alondra wp core version                 
 docker compose exec -T web-alondra grep -m1 'wp_version =' /tmp/wordpress/wp-includes/version.php   # what PHPUnit runs
 ```
 
-Plugin Check reports `outdated_tested_upto_header` as an **error** whenever `Tested up to` is below the current WordPress release, so the header has to be raised, and actually exercised, before every submission. Keep `readme.txt` and `alondra.php` in step (see the `wp-readme` skill).
+Plugin Check reports `outdated_tested_upto_header` as an **error** whenever `Tested up to` is below the current WordPress release, so the header has to be raised, and actually exercised, before every submission. It lives only in `readme.txt`: Plugin Check also rejects it in `alondra.php`'s header (see the `wp-readme` skill).
 
 ## Upgrading in place when no tag exists
 
