@@ -483,6 +483,48 @@ class TieredPricingService {
 	}
 
 	/**
+	 * Get the tiers of a product with their prices as the shop displays them.
+	 *
+	 * The stored prices follow the shop's "prices entered with tax" setting, while the product page shows
+	 * them as the "display prices in the shop" setting says. Only what is shown is converted: the cart
+	 * keeps taking the tier price as stored and WooCommerce taxes it there.
+	 *
+	 * @param \WC_Product $product The product.
+	 * @param int         $user_id The user ID.
+	 * @return SimpleTierDto[] Tiers.
+	 */
+	public function get_display_tiers( $product, $user_id ) {
+		$tiers = $this->get_tiers( (int) $product->get_id(), $user_id, (float) $product->get_price(), (float) $product->get_regular_price() );
+
+		foreach ( $tiers as $tier ) {
+			$tier->price         = (float) wc_get_price_to_display( $product, [ 'price' => $tier->price ] );
+			$tier->regular_price = (float) wc_get_price_to_display( $product, [ 'price' => $tier->regular_price ] );
+		}
+
+		return $tiers;
+	}
+
+	/**
+	 * Get the display tiers of a variation, loading the variation only when it has tiers.
+	 *
+	 * The cached variation prices decide whether any tier applies, so an untiered variation costs no product load.
+	 *
+	 * @param int   $variation_id The variation ID.
+	 * @param float $price The variation's active price, as displayed.
+	 * @param float $regular_price The variation's regular price, as displayed.
+	 * @param int   $user_id The user ID.
+	 * @return SimpleTierDto[] Tiers.
+	 */
+	protected function get_variation_display_tiers( $variation_id, $price, $regular_price, $user_id ) {
+		if ( empty( $this->get_tiers( $variation_id, $user_id, $price, $regular_price ) ) ) {
+			return [];
+		}
+		$variation = wc_get_product( $variation_id );
+
+		return $variation instanceof \WC_Product ? $this->get_display_tiers( $variation, $user_id ) : [];
+	}
+
+	/**
 	 * Get formatted price for product
 	 *
 	 * @param string      $price The current formatted price.
@@ -495,11 +537,11 @@ class TieredPricingService {
 			return $price;
 		}
 
-		$product_price = (float) $product->get_price();
-		$tiers         = $this->get_tiers( (int) $product->get_id(), $user_id, $product_price );
+		$tiers = $this->get_display_tiers( $product, $user_id );
 		if ( empty( $tiers ) ) {
 			return $price;
 		}
+		$product_price = (float) wc_get_price_to_display( $product );
 		$this->set_min_max( $tiers, $product_price, $min_price, $max_price );
 
 		return $this->format_price( $min_price, $max_price );
@@ -530,7 +572,8 @@ class TieredPricingService {
 
 		foreach ( $variation_prices['price'] as $variation_id => $variation_price ) {
 			$variation_price = (float) $variation_price;
-			$tiers           = $this->get_tiers( (int) $variation_id, $user_id, $variation_price );
+			$variation_reg   = (float) ( $variation_prices['regular_price'][ $variation_id ] ?? $variation_price );
+			$tiers           = $this->get_variation_display_tiers( (int) $variation_id, $variation_price, $variation_reg, $user_id );
 			$this->set_min_max( $tiers, $variation_price, $variation_min, $variation_max );
 
 			$min_price = min( $min_price, $variation_min );

@@ -133,7 +133,7 @@ class PricingLayoutViewFactoryTest extends WP_UnitTestCase {
 
 		$tiers   = [ new SimpleTierDto( 1, 9, 10, 12 ) ];
 		$service = $this->createStub( TieredPricingService::class );
-		$service->method( 'get_tiers' )->willReturn( $tiers );
+		$service->method( 'get_display_tiers' )->willReturn( $tiers );
 
 		$container = $this->createStub( Container::class );
 		$container->method( 'get' )->willReturnMap(
